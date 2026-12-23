@@ -2,8 +2,9 @@
 
 An interactive version of the surfboard shaper lineage tree from *Surfing Magazine*: who learned from whom, from the 1910s to 2000. It has a desktop version and a phone version.
 
-**Live site:** https://foomantics.github.io/shaper-lineage-explorer/
-**Phone version:** https://foomantics.github.io/shaper-lineage-explorer/mobile/
+**Live site:** https://foomantics.github.io/javascript/shaper-lineage-explorer/
+
+**Phone version:** https://foomantics.github.io/javascript/shaper-lineage-explorer/mobile/
 
 > Subject to corrections. Names, dates and links may contain errors.
 
@@ -44,18 +45,11 @@ To test locally first, run `python3 -m http.server` in the repo folder and open 
 
 ## Data
 
-- 747 shapers and 603 mentor links (7 less certain), transcribed from the poster
-- Checked against an independent scan of the poster (147 fixes) and against the *Encyclopedia of Surfing* (18 origins, 11 spellings)
+- 747 shapers and 603 mentor link, transcribed from the poster
+- Checked against an independent scan of the poster (147 fixes) and against the *Encyclopedia of Surfing* 
 - Origins aren't on the poster. 187 are known; the rest are marked Unknown.
 - Encyclopedia notes are this project's own summaries. Full entries need a subscription.
 
-Built with AI assistance (Claude). A person reviewed every change.
-
-## Known limitations
-
-- Each shaper has only one mentor, as drawn on the poster
-- The tree ends at 2000, and important shapers are missing, as the original creators acknowledged
-- A few spellings are unconfirmed
 
 ## Corrections
 
@@ -63,4 +57,4 @@ Open an issue with the fix. Each one is a single-line change to the data.
 
 ## License
 
-The code is © the repository owner. The tree's content belongs to its original creators and isn't covered by any license in this repository.
+The tree's content belongs to its original creators and isn't covered by any license in this repository.
