@@ -6,7 +6,6 @@ An interactive version of the surfboard shaper lineage tree from *Surfing Magazi
 
 **Phone version:** https://foomantics.github.io/javascript/shaper-lineage-explorer/mobile/
 
-> Subject to corrections. Names, dates and links may contain errors.
 
 ## Credits
 
@@ -18,7 +17,7 @@ This is an independent, non-commercial fan project. It isn't affiliated with or 
 ## Files
 
 ```
-index.html          desktop version (site home page)
+index.html          desktop version 
 mobile/index.html   phone version
 ```
 
@@ -45,15 +44,14 @@ To test locally first, run `python3 -m http.server` in the repo folder and open 
 
 ## Data
 
-- 747 shapers and 603 mentor link, transcribed from the poster
+- 747 shapers and 603 mentor links, transcribed from the poster
 - Checked against an independent scan of the poster (147 fixes) and against the *Encyclopedia of Surfing* 
 - Origins aren't on the poster. 187 are known; the rest are marked Unknown.
 - Encyclopedia notes are this project's own summaries. Full entries need a subscription.
 
 
 ## Corrections
-
-Open an issue with the fix. Each one is a single-line change to the data.
+Subject to corrections. Names, dates and links may contain errors.
 
 ## License
 
