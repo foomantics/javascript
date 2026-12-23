@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a6ea8">
+<title>Shaper Lineage Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f9fb,#061723);--panel:light-dark(#ffffff,#0b2233);--ink:light-dark(#0b2233,#e8f2f8);--soft:light-dark(#5b7183,#8fabbf);--sea:light-dark(#0a6ea8,#3fb0e8);--lane:light-dark(#e6f1f8,#0a2132);--lane2:light-dark(#d8eaf5,#0d2a3e);--line:light-dark(#b9d3e4,#25455c);--red:#e4262c;--bar:light-dark(#0a6ea8,#0d4f7a);
+--USA:light-dark(#0b5fa5,#5aaef5);--HAW:light-dark(#009e73,#34d6a6);--AUS:light-dark(#e69f00,#ffb833);--RSA:light-dark(#cc79a7,#f29fcf);--BRA:#f0e442;--BRAs:light-dark(#8f8300,#f0e442);--FRA:light-dark(#1f1f1f,#f2f2f2);--NZL:light-dark(#8c510a,#d9955a);--ENG:light-dark(#6a3d9a,#bb93e8);
+--tabh:58px;--sab:env(safe-area-inset-bottom,0px)}
+html[data-ut=light]{color-scheme:light}html[data-ut=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ib{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:22px;background:none;cursor:pointer}
+.ib svg{width:22px;height:22px}
+
+/* top bar */
+.top{flex:none;background:var(--bar);color:#fff;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 8px 16px;display:flex;align-items:center;gap:8px}
+.top .tt{flex:1}
+
+.top h1{margin:0;font:800 22px/1.05 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.2px}
+.top p{margin:2px 0 0;font-size:12px;line-height:1.25;opacity:.92}
+.top .ib{color:#fff}.top .ib:active{background:#ffffff26}
+
+/* views */
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:flex;flex-direction:column}
+.view[hidden]{display:none}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* decade chips */
+.dbar{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);scrollbar-width:none;scroll-padding:0 12px}
+.dbar::-webkit-scrollbar{display:none}
+.dbar button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);color:var(--sea);font:800 19px/1 "Barlow Condensed",Barlow,sans-serif;cursor:pointer;transition:font-size .15s,padding .15s}
+.dbar button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:var(--panel);font-size:22px;padding:0 17px}
+
+/* tree */
+.stage{flex:1;position:relative;overflow:hidden;background:var(--panel);touch-action:none}
+#svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.n circle{fill:var(--panel);stroke:var(--soft);stroke-width:2}
+.o-USA circle{fill:var(--USA);stroke:var(--USA)}.o-HAW circle{fill:var(--HAW);stroke:var(--HAW)}.o-AUS circle{fill:var(--AUS);stroke:var(--AUS)}.o-RSA circle{fill:var(--RSA);stroke:var(--RSA)}.o-BRA circle{fill:var(--BRA);stroke:var(--BRAs)}.o-FRA circle{fill:var(--FRA);stroke:var(--FRA)}.o-NZL circle{fill:var(--NZL);stroke:var(--NZL)}.o-ENG circle{fill:var(--ENG);stroke:var(--ENG)}
+.n circle.hit{fill:transparent!important;stroke:none!important;r:14px!important;opacity:1!important}
+.n text{font-size:12.5px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.n.ph circle{stroke:var(--soft);stroke-dasharray:2 2}.n.ph text{fill:var(--soft);font-style:italic;font-size:11px}
+.e{fill:none;stroke:var(--line);stroke-width:1.6}.e.u{stroke-dasharray:4 4}
+.dim .n:not(.on) circle{opacity:.22}.dim .n:not(.on) text{fill:light-dark(#74828e,#6f8293)}.dim .e:not(.on){opacity:.12}
+.e.on{stroke:var(--red);stroke-width:2.6;opacity:1}
+.n.on circle{stroke:var(--red);stroke-width:2.5}
+.n.sel circle{fill:var(--red);stroke:var(--red);r:7}
+.n.sel text{font-weight:700;font-size:14px}
+.ofilt .n:not(.om) circle{opacity:.18}.ofilt .n:not(.om) text{fill:light-dark(#74828e,#6f8293)}.ofilt .n.om text{font-weight:600}.ofilt .e{opacity:.15}.ofilt .n.om circle{stroke-width:3}
+.ofilt .n.on circle{opacity:1}.ofilt .n.on text{fill:var(--ink)}.ofilt .e.on{opacity:1}.n:focus{outline:none}
+.dec{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;fill:var(--sea);opacity:.85}
+
+.ctrls{position:absolute;right:10px;top:10px;z-index:5;display:flex;flex-direction:column;gap:8px}
+.ctrls .grp{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 4px 14px #0002;overflow:hidden}
+.ctrls .grp .ib{border-radius:0;color:var(--ink)}.ctrls .grp .ib+.ib{border-top:1px solid var(--line)}
+.ctrls .ib:active{background:var(--lane)}
+.ctrls .ib[aria-pressed=true]{color:var(--sea);background:var(--lane)}
+#ofbanner:not([hidden])~#mini{top:60px}
+#ofbanner{position:absolute;left:10px;top:10px;z-index:5;max-width:calc(100% - 80px);display:flex;align-items:center;gap:6px;height:40px;padding:0 6px 0 14px;border-radius:20px;background:var(--ink);color:var(--panel);font-weight:600;font-size:14px;box-shadow:0 4px 14px #0003}
+#ofbanner span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ofbanner button{width:32px;height:32px;border:0;border-radius:16px;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer}
+#tip{position:absolute;left:10px;right:66px;top:10px;z-index:6;background:var(--ink);color:var(--panel);padding:12px 14px;border-radius:14px;font-size:15px;line-height:1.4;box-shadow:0 8px 24px #0003}
+#tip button{display:block;margin-top:10px;height:40px;padding:0 18px;border-radius:20px;border:0;background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer}
+#mini{position:absolute;left:10px;top:10px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px #0002;padding:4px;touch-action:none}
+#mini canvas{display:block}#mini .mv{position:absolute;border:2px solid var(--red);border-radius:3px;pointer-events:none}
+#keycard{position:absolute;left:10px;right:66px;bottom:10px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0003;padding:12px 14px;font-size:14px}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.legend li{display:flex;align-items:center;gap:10px}.legend svg{width:30px;height:14px;flex:none}
+.odots{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 14px}.odots b{font-weight:600}
+@media(min-width:560px){.legend{grid-template-columns:max-content 1fr;column-gap:44px;align-items:start}.legend li:not(.odots){grid-column:1}.legend .odots{grid-column:2;grid-row:1/span 4;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 18px;padding-left:24px;border-left:1px solid var(--line)}.legend .odots b{grid-column:1/-1}}.odots span{display:inline-flex;align-items:center;gap:6px}
+.od{flex:none;display:inline-block;width:11px;height:11px;border-radius:50%}.od.unk{border:2px solid var(--soft)}
+
+/* bottom sheet (selected shaper) */
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:var(--panel);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #0003;border-top:4px solid var(--red);display:flex;flex-direction:column;max-height:86%;transform:translateY(100%);transition:transform .25s ease}
+#sheet.peek,#sheet.full{transform:translateY(var(--off,0px))}
+#sheet.drag{transition:none}
+.sh-head{flex:none;padding:6px 8px 8px 18px;touch-action:none;cursor:grab}
+.handle{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 8px;border:0;padding:0}
+.handle-btn{display:block;margin:-6px auto 0;width:96px;height:22px;border:0;background:none;padding:0;cursor:pointer}
+.sh-row{display:flex;align-items:flex-start;gap:8px}
+.sh-row h2{flex:1;margin:0;font:800 26px/1.05 "Barlow Condensed",Barlow,sans-serif}
+.sh-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;color:var(--soft);font-size:15px}
+.era{display:inline-block;padding:1px 10px;border-radius:12px;background:var(--red);color:#fff;font-weight:600;font-size:14px}
+.cob{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.quick{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:15px}
+.quick dt{color:var(--soft)}.quick dd{margin:0}
+.sh-body{flex:1;padding:4px 18px calc(18px + var(--sab));border-top:1px solid var(--line)}
+.sh-body h3{font-size:14px;color:var(--soft);font-weight:600;margin:16px 0 8px}
+.path{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;font-size:15px}.path span{color:var(--soft)}
+.lk{background:none;border:0;padding:8px 0;min-height:36px;color:var(--sea);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px;text-align:left}
+.chip:active{background:var(--lane)}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.peos{margin:0;font-size:15px}.peos a{color:var(--sea);font-weight:600;white-space:nowrap}
+.stats{display:flex;gap:22px;margin-top:16px}.stats b{display:block;font:800 30px/1 "Barlow Condensed",sans-serif;color:var(--sea)}.stats small{color:var(--soft);font-size:13px}
+.xbtn{width:44px;height:44px;margin:-4px -2px 0 0;border:0;border-radius:22px;background:none;color:var(--soft);font-size:26px;line-height:1;cursor:pointer}
+.xbtn:active{background:var(--lane)}
+
+/* search overlay */
+#search{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+#search[hidden]{display:none}
+.sbar{flex:none;display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px 12px;background:var(--bar)}
+.sbar input{flex:1;height:44px;border-radius:22px;border:0;padding:0 16px;font-size:16px;background:#fff;color:#0b2233}
+.sbar button{height:44px;padding:0 12px;border:0;background:none;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+#sres{list-style:none;margin:0;padding:6px 0 calc(12px + var(--sab));flex:1}
+#sres li{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 18px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);cursor:pointer}
+#sres li[aria-selected=true],#sres li:active{background:var(--lane2)}
+#sres li b{flex:1;font-weight:600}#sres li small{color:var(--soft);font-size:14px}
+.shint{padding:24px 18px;color:var(--soft);margin:0}
+
+/* A-Z */
+.lhead{flex:none;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.lrow1{display:flex;gap:8px}
+.lrow1 input{flex:1;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-size:16px}
+.fbtn{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer}
+.fbtn svg{width:18px;height:18px}.fbtn.on{border-color:var(--sea);color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.fbtn .bdg{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--sea);color:var(--panel);font-size:13px;display:grid;place-items:center}
+#cnt{margin:8px 4px 0;font-size:14px;color:var(--soft)}
+.lwrap{flex:1;position:relative;display:flex;overflow:hidden}
+#rows{flex:1;padding-bottom:calc(12px + var(--sab))}
+.lt{position:sticky;top:0;z-index:1;font:800 20px/1 "Barlow Condensed",sans-serif;color:var(--red);padding:10px 18px 6px;background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:1px solid var(--line)}
+.lr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 40px 8px 18px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);background:none;text-align:left;cursor:pointer}
+.lr:active{background:var(--lane)}
+.lr .tx{flex:1;display:flex;flex-direction:column}.lr b{font-weight:600;font-size:16px;color:var(--ink)}.lr small{font-size:13.5px;color:var(--soft)}
+.lr .dc{font-size:14px;color:var(--soft);flex:none}
+.empty{padding:24px 18px;color:var(--soft);margin:0}
+#rail{position:absolute;right:2px;top:4px;bottom:4px;width:30px;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+#rail span{font:700 11px/1 Barlow,sans-serif;color:var(--sea);padding:1px 8px}
+#rail span.off{color:var(--line)}
+#railpop{position:absolute;right:46px;top:50%;width:64px;height:64px;margin-top:-32px;border-radius:16px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:800 34px/1 "Barlow Condensed",sans-serif;z-index:3;pointer-events:none}
+
+/* modal sheet (filters, legend) */
+.scrim{position:fixed;inset:0;z-index:25;background:#0007}
+.scrim[hidden]{display:none}
+.msheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;display:flex;flex-direction:column;background:var(--panel);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #0004}
+.msheet header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 18px;border-bottom:1px solid var(--line)}
+.msheet header h2{margin:0;font:800 24px/1 "Barlow Condensed",Barlow,sans-serif}
+.msheet .mb{flex:1;padding:8px 18px 12px}
+.msheet h3{font-size:14px;color:var(--soft);font-weight:600;margin:14px 0 8px}
+.tg{display:flex;flex-wrap:wrap;gap:8px}
+.tg button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.tg button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:var(--panel)}
+.tg button small{font-weight:500;opacity:.8;margin-left:4px}
+.opt{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);cursor:pointer}
+.opt input{width:20px;height:20px;margin:0;accent-color:var(--sea)}
+.opt span.t{flex:1}.opt .oc{color:var(--soft);font-size:14px}
+.onote{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--soft)}.onote b{color:var(--ink);font-weight:600}
+.mfoot{flex:none;display:flex;gap:10px;padding:10px 18px calc(10px + var(--sab));border-top:1px solid var(--line)}
+.mfoot button{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.mfoot button.pri{background:var(--sea);border-color:var(--sea);color:var(--panel)}
+
+/* about */
+.about{padding:16px 18px calc(24px + var(--sab));max-width:680px;margin:0 auto;width:100%}
+.about h2{margin:6px 0 10px;font:800 28px/1.05 "Barlow Condensed",Barlow,sans-serif}
+.about h3{font:800 21px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:18px 0 8px}
+.about p{margin:0 0 12px}
+.about small{display:block;color:var(--soft);font-size:13px;line-height:1.45}
+.about a{color:var(--sea)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 16px 14px;margin-bottom:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--panel)}
+.seg button{flex:1;height:44px;border:0;background:none;font-weight:600;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--sea);color:var(--panel)}
+.pfoot{font-size:13.5px;color:var(--soft);margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+
+/* tab bar */
+.tabs{flex:none;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:var(--sab)}
+.tabs button{flex:1;height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--soft);font-size:12.5px;font-weight:600;cursor:pointer}
+.tabs svg{width:24px;height:24px}
+.tabs button[aria-selected=true]{color:var(--sea)}
+.tabs button[aria-selected=true] svg{stroke-width:2.4}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="tt"><h1>Shaper Lineage Explorer</h1><p>Based on <i>Shapers: A Family Tree</i> (<i>Surfing Magazine</i>, 2007). Subject to corrections.</p></div>
+  <button class="ib" id="sopen" aria-label="Search for a shaper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg></button>
+</header>
+
+<main>
+<!-- TREE -->
+<section class="view" id="v-tree" role="tabpanel" aria-labelledby="t-tree">
+  <nav class="dbar" id="dbar" aria-label="Jump to a decade"></nav>
+  <div class="stage" id="stage">
+    <svg id="svg" role="group" aria-label="Family tree of shapers. For a list you can read with a screen reader, use the A to Z tab."><g id="vp"><g id="lanes"></g><g id="edges"></g><g id="nodes"></g></g></svg>
+    <div class="ctrls">
+      <div class="grp" role="group" aria-label="Zoom">
+        <button class="ib" id="zin" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        <button class="ib" id="zout" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        <button class="ib" id="fitw" aria-label="Fit width"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10h15M5.5 7l-3 3 3 3M14.5 7l3 3-3 3"/></svg></button>
+      </div>
+      <div class="grp">
+        <button class="ib" id="mapb" aria-pressed="false" aria-label="Overview map"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5l5-2 5 2 5-2v12l-5 2-5-2-5 2z"/><path d="M7.5 3v12M12.5 5v12"/></svg></button>
+        <button class="ib" id="keyb" aria-pressed="false" aria-label="Key"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg></button>
+        <button class="ib" id="fsb" aria-pressed="false" aria-label="Full screen" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div id="ofbanner" hidden><span id="oftext"></span><button type="button" id="ofclr" aria-label="Stop highlighting origins">&times;</button></div>
+    <div id="tip" role="note" hidden><b>Tip:</b> tap a name to see its lineage. Pinch or use the buttons to zoom, and drag to move around.<button type="button" id="tipok">Got it</button></div>
+    <div id="mini" hidden aria-hidden="true"><canvas></canvas><div class="mv"></div></div>
+    <div id="keycard" hidden role="region" aria-label="Key"><ul class="legend" id="legend1"></ul></div>
+    <div id="sheet" role="dialog" aria-label="Selected shaper" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- A-Z -->
+<section class="view" id="v-list" role="tabpanel" aria-labelledby="t-list" hidden>
+  <div class="lhead">
+    <div class="lrow1"><input id="lq" type="search" placeholder="Filter by name" aria-label="Filter the shaper list by name" autocomplete="off" enterkeyhint="search">
+    <button type="button" class="fbtn" id="fopen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span></button></div>
+    <p id="cnt" aria-live="polite"></p>
+  </div>
+  <div class="lwrap"><div id="rows" class="scroll"></div><div id="rail" aria-hidden="true"></div><div id="railpop" hidden></div></div>
+</section>
+
+<!-- ABOUT -->
+<section class="view scroll" id="v-about" role="tabpanel" aria-labelledby="t-about" hidden>
+  <div class="about">
+    <div class="card"><h2>About this tree</h2>
+<div><h3>The original tree</h3>
+<p><i>Surfing Magazine</i> introduced the tree as an 8-page gatefold that maps where modern surfboards come from, likening it to <q>the human genome project for surfing</q>.</p>
+<p>The magazine first ran "Shapers: A Family Tree" in its February 1989 25th Anniversary Collector's Issue, to honor the people who built the boards. This later "millennium version" grew much larger, and parts of the 1989 history were corrected and expanded.</p>
+<p>It reached the magazine through George Orbelian, a longtime surf writer with a deep knowledge of design. He and his partner Kendall Nishimine had been quietly assembling the tree on their own before the magazine learned of it and joined them to finish it.</p>
+
+<p>The editors called it a living document and a work in progress. They polled prolific shapers and historians, but much of the information was still being refined, and they acknowledged that important shapers were missing: the poster shows 720 of the 1,200-plus shapers in their database. They invited readers to help it grow.</p>
+
+
+</div>
+<div><h3>Credits</h3>
+<p>Researched and compiled by <b>George Orbelian</b> and <b>Kendall Nishimine</b> of Essential Surfing. Published as <b>"Shapers: A Family Tree"</b> in <i>Surfing Magazine</i>, January 2007, sponsored by Surftech.</p>
+<p>Origins and shaper notes come mainly from Matt Warshaw's <i>Encyclopedia of Surfing</i> (<a href="https://www.eos.surf" target="_blank" rel="noopener">eos.surf</a>), plus other online sources. Notes are this page's own summaries; full entries need a subscription.</p>
+<p>This is an independent, non-commercial fan project. It isn't affiliated with or endorsed by <i>Surfing Magazine</i>, Essential Surfing, Surftech or the <i>Encyclopedia of Surfing</i>. Credit for the original research belongs to its creators.</p>
+<small>Any errors in transcription are this page's, not the original creators'.</small>
+</div>
+</div>
+    <div class="card"><h3>How to read the tree</h3><ul class="legend" id="legend2"></ul></div>
+    <div class="card"><h3>Appearance</h3><div class="seg" id="themeseg" role="group" aria-label="Appearance"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div><p style="margin:12px 0 0"><button type="button" class="lk" id="tipagain">Show the first-visit tip again</button></p></div>
+    <p class="pfoot">Original tree by George Orbelian and Kendall Nishimine, published as "Shapers: A Family Tree" in <i>Surfing Magazine</i>.</p>
+  </div>
+</section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" id="t-tree" aria-controls="v-tree" aria-selected="true" data-v="tree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M7.2 12h9.6M7 11c4-1 6-5 10-6M7 13c4 1 6 5 10 6"/></svg>Tree</button>
+  <button role="tab" id="t-list" aria-controls="v-list" aria-selected="false" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg>A–Z</button>
+  <button role="tab" id="t-about" aria-controls="v-about" aria-selected="false" data-v="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>About</button>
+</nav>
+
+<div id="search" role="dialog" aria-label="Search" hidden>
+  <div class="sbar"><input id="q" type="search" placeholder="Find a shaper, e.g. Dick Brewer" autocomplete="off" aria-label="Find a shaper" aria-controls="sres" enterkeyhint="go"><button type="button" id="sclose">Cancel</button></div>
+  <ul id="sres" class="scroll" role="listbox" aria-label="Matching shapers"></ul>
+</div>
+
+<div class="scrim" id="fscrim" hidden>
+  <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="fh">
+    <header><h2 id="fh">Filters</h2><button class="xbtn" id="fx" aria-label="Close filters">&times;</button></header>
+    <div class="mb scroll">
+      <h3>Decade</h3><div class="tg" id="fdec"></div>
+      <h3>Origin <span style="font-weight:500">(also highlights the tree)</span></h3><div id="forig"></div>
+      <p class="onote"><b>How origin is assigned:</b> it's where a shaper is known to be from, as described in their <i>Encyclopedia of Surfing</i> entry or another published source. It isn't on the original poster.</p>
+    </div>
+    <div class="mfoot"><button type="button" id="fclr">Clear all</button><button type="button" class="pri" id="fdone">Show shapers</button></div>
+  </div>
+</div>
+
+<script>
+{
+const RAW=`George Freeth;1910;;x
+Duke Kahanamoku;1910
+Les Hind;1910;;x
+Alfred "Weary" Lee;1920;Duke Kahanamoku
+Claude West;1920;Duke Kahanamoku
+"Snowy" McAlister;1920;Duke Kahanamoku
+Bud Higgins;1920;Duke Kahanamoku
+Gene Belshe;1920;Duke Kahanamoku
+Tom Blake;1920;Duke Kahanamoku
+Bert Chequer;1920;;x
+Lorrin Harrison;1930;Duke Kahanamoku
+Rabbit Kekai;1930;Duke Kahanamoku
+George "Peanuts" Larson;1930;Lorrin Harrison
+Keightley "Blue" Russell;1930;;x
+Frank Adler;1930;;x
+Pete Peterson;1930;Tom Blake
+Gard Chapin;1930;Tom Blake
+Wally Froiseth;1930;Tom Blake
+Woody Brown;1930;Wally Froiseth
+Fran Heath;1930;Woody Brown
+Burrhead Drever;1940;Lorrin Harrison
+Hammerhead Gravitch;1940;Burrhead Drever
+Matt Kivlin;1940;Tom Blake
+Dave Rochlen;1940;Tom Blake
+John Kelly;1940;Tom Blake
+Dave Sweet;1940;Matt Kivlin
+Walter Hoffman;1940
+Dale Velzy;1940;Pete Peterson
+Bob Simmons;1940;Gard Chapin
+Lloyde Baker;1940;Bob Simmons
+Dempsey Holder;1940;Bob Simmons
+Don Okie;1940;Woody Brown
+John Blankenship;1940;Woody Brown
+George Downing;1940;Wally Froiseth
+Tulie Clark;1940;;x
+Don Uchimura;1940;;x
+Herb Oelke;1940;;x
+Hobie Alter;1950;Walter Hoffman
+Lanny Hoffman;1950;Tom Blake
+Bob Shepherd;1950;Tom Blake
+Ray Takayama;1950;Tom Blake
+Hap Jacobs;1950;Dale Velzy
+Gordon "Gordie" Duane;1950;Dale Velzy
+Rick Stoner;1950;Dale Velzy
+Herbert "Bing" Copeland;1950;Dale Velzy
+Greg Noll;1950;Dale Velzy
+Mike Eaton;1950;Dale Velzy
+Del Cannon;1950;Dale Velzy
+Dewey Weber;1950;Dale Velzy
+Fredrick Wardy;1950;Dale Velzy
+Sonny Vardeman;1950;Dale Velzy
+Donald Takayama;1950;Dale Velzy
+Johnny Rice;1950;Dale Velzy
+Bob Milner;1950;Dale Velzy
+Larry Bailey;1950;Dale Velzy
+Bob "OLE" Olson;1950;Dale Velzy
+Harold "Iggy" Ige;1950;Bob Simmons
+Carl Knox;1950;Bob Simmons
+Al Nelson;1950;Lloyde Baker
+Bill Caster;1950;Lloyde Baker
+Joe Larkin;1950
+Bud Morrissey;1950;Tom Blake
+Joe Quigg;1950;Bud Morrissey
+Louie Rankin;1950;Joe Quigg
+Phil Edwards;1950;Joe Quigg
+Jack O'Neill;1950;Phil Edwards
+Don Hansen;1950;Jack O'Neill
+Ted Pierson;1950
+Jim Foley;1950;Ted Pierson
+Norm Casey;1950
+Scott Dillon;1950;Norm Casey
+Gary Passenger;1950;Scott Dillon
+Barry Bennett;1950;;x
+Jack Lamoureux;1950;;x
+Bill Wallace;1950
+Lin Dibben;1950
+Peter Ashley;1950
+Michel Barland;1950;;x
+Brian Jackson;1950
+George Greenough;1950
+Chuck Barfoot;1950;George Greenough
+Greg Liddle;1950;George Greenough
+Paul Gross;1950;George Greenough
+Spencer Kellog;1950;George Greenough
+Wayne Burton;1950;Bill Wallace
+Shane Stedman;1950;Bill Wallace
+Terry Fitzgerald;1950;Bill Wallace
+Bob McTavish;1950;Bill Wallace
+Wayne Parkes;1950;Bob McTavish
+Ted Spencer;1950;Lin Dibben
+Nat Young;1950;Lin Dibben
+Chris Brock;1950;Lin Dibben
+Geoff McCoy;1950;Wayne Burton
+Juan Rodriguez;1950;;x
+Frank Latta;1950
+Pat Curren;1950;Hobie Alter
+Mike Hynson;1950;Hobie Alter
+Larry Gordon;1950;Hobie Alter
+Con Colburn;1950;Hobie Alter
+George Lanning;1950;Pat Curren
+Wayne Land;1950;Pat Curren;?
+Andy Jones;1950;Pat Curren;?
+Bill Thrailkill;1950;Pat Curren;?
+Richard Templin;1950;Bill Thrailkill
+George Bartell;1950;Lorrin Harrison
+Ernie Tanaka;1950;George Bartell
+Tak Kawahara;1950;Con Colburn
+Claude Codgen;1950;Con Colburn
+Dick Chappell;1950;Claude West
+Rick Leyton;1950;Claude West
+George Conway;1950;Claude West
+Dick Brewer;1950;Bob Shepherd
+Fred Van Dyke;1950;Dick Brewer
+Robert August;1950;Hap Jacobs
+Mike Minchinton;1950;Robert August
+Ricky Irons;1950;Robert August
+Rich Harbour;1950;Gordon "Gordie" Duane
+Mark Martinson;1950;Rich Harbour
+Dean Elliot;1950;Rich Harbour
+Phil Becker;1950;Rick Stoner
+Steve Boehne;1950;Gordon "Gordie" Duane
+Randy Lewis;1950;Gordon "Gordie" Duane
+Dave Johnson;1950;Phil Becker
+Dan Cobley;1950;Phil Becker
+Bill Stonebreaker;1950;Herbert "Bing" Copeland
+Glen Kennedy;1950;Herbert "Bing" Copeland
+Dan Bendiksen;1950;Herbert "Bing" Copeland
+Rick James;1950;Greg Noll
+Pat O'Hare;1950;Rick James
+Larry Felker;1950;Mike Eaton
+Joe Bauguess;1950;Mike Eaton
+Gary Dalton;1950;Greg Noll
+Charlie Galanto;1950;Greg Noll
+Ed Talbot;1950;Greg Noll
+Ed Sakal;1950;Greg Noll
+Mike Riedel;1950;Dale Velzy
+Bob Smith;1950;Dale Velzy
+Bob Cooper;1950;Dale Velzy
+Mike Doyle;1950;Dale Velzy
+John Eichert;1950;Dale Velzy
+Jerry Grantham;1950;John Eichert
+Rick Hamon;1960;Donald Takayama
+Kip Dwight Okamoto;1960;;x
+Jeff Ho;1950;Bob Milner
+Gordon Woods;1950
+Bob Moore Jr.;1950;Pete Peterson
+Dave Dvorak;1960;;x
+Mickey Fremont;1960;;x
+Henry Fry;1960;;x
+Bud Gardner;1960;;x
+Paul Kraus;1950;Bob "OLE" Olson
+Larry McElhenny;1950;Bob "OLE" Olson
+John Grey;1950;Bob "OLE" Olson
+Su Herz;1950;John Grey
+Jill Wetzel;1950;John Grey
+Steve Pezman;1960;Su Herz
+Bob Pike;1950;;x
+Peter Lutz;1960;;x
+Paul Hunt;1960;;x
+Carl "Tinker" West;1950;Bob Simmons
+Rich Wilken;1960;Harold "Iggy" Ige
+Tom Overlin;1960;Harold "Iggy" Ige
+Robbie Dick;1960;Rich Wilken
+Joey Thomas;1960;Tom Overlin
+Greg Loehr;1960;Joey Thomas
+Harris Hawada;1960;;x
+Bob Hawkins;1960;;x
+Wayne Lynch;1960
+Matthew "Spider" Murphy;1960;Wayne Lynch
+Randy French;1960;Wayne Lynch
+Duncan Campbell;1960;Wayne Lynch
+Malcolm Campbell;1960;Wayne Lynch
+Bob Hannon;1960;;x
+Dale Woodward;1950;Al Nelson
+Barry "Bear" Mirandon;1950;Al Nelson
+Carl Ekstrom;1950;Al Nelson
+David Cheney;1950;Al Nelson
+Jim Hovde;1950;Al Nelson
+John Holly;1950;Barry "Bear" Mirandon
+Tony Channin;1950;Carl Ekstrom
+Grant Reynolds;1950;Carl Ekstrom
+Robert "Sparky" Scheufele;1960;;x
+Gary Goodrum;1950;Bill Caster
+Bill Bahne;1950;Bill Caster
+Hank Warner;1950;Bill Caster
+Jimmy Phillips;1950;Bill Bahne
+John Smith;1950;Bill Bahne
+John Kies;1950;Bill Bahne
+Mike Croteau;1950;Tom Blake
+Frank Brandley;1950;;x
+Abel Gomes;1950;Tom Blake
+Joe "Kuala" Kitchens;1950;Abel Gomes
+Mickey Lake;1950;Abel Gomes
+Sparky Hudson;1950;Abel Gomes
+Mike Turkington;1950;Joe "Kuala" Kitchens
+Bob Stay;1960;Mike Turkington
+Tiger Espere;1960;Mike Turkington
+Lance Carson;1960;Mike Turkington
+Floyd Smith;1960;;x
+Ken Tilton;1950;George Downing
+Mike Perry;1950;George Downing
+Paul Strauch;1950;George Downing
+Dick Van Straalen;1950;Joe Larkin
+Richard Harvey;1950;Dick Van Straalen
+Denny Keogh;1950;;x
+Bill Holden;1950
+Bob "The Greek" Bolen;1950;Bill Holden
+Tony Dempsey;1950;Joe Larkin
+Keith Paull;1950;Joe Larkin
+Laurie Hohensee;1950;Joe Larkin
+Gordon Merchant;1950;Joe Larkin
+Midget Farrelly;1950;Joe Larkin
+Greg Clough;1960;Midget Farrelly
+Peter Drouyn;1960;Laurie Hohensee
+Ronnie Woodward;1960;Laurie Hohensee
+Fred "Buzzy" Smolz;1950;Don Hansen
+Barry Dell;1950;Don Hansen
+John Price;1950;Don Hansen
+Bill Clark;1960;Fred "Buzzy" Smolz
+Tom Hoye;1960;Phil Edwards
+Mike Slingerland;1960;John Price
+Ed Wright;1960;John Price
+Bill Hamilton;1960;John Price
+Buzzy Blodgett;1960;Ed Wright
+Jack Murphy;1960;;x
+Rodger Kieran;1960;;x
+Steve Kroll;1960;;x
+Tony Lemus;1960
+Pete Dooley;1960;Tony Lemus
+Kingsley Konowski;1960;Geoff McCoy
+Charlie Bunger;1960
+Jim Hanley;1960;Charlie Bunger
+Tommy Greene;1960
+Bob White;1960;Tommy Greene
+Bill Frierson;1960;Tommy Greene
+Jeff White;1960
+Merv Larson;1960;Jeff White
+Laurie Byrne;1960;Brian Jackson
+Johnny Rhodes;1960;Brian Jackson
+Kevin Parkinson;1960;Brian Jackson
+Col (Sydney) Smith;1960;Frank Latta
+Balsa Bill Yerkes;1960;;x
+Jack Haley;1960
+Bob Pearson;1960
+Chuck Dent;1960;Jack Haley
+Mike Diffenderfer;1960;Joe Quigg
+Roy Seaman;1960;Joe Quigg
+Gary Seaman;1960;Joe Quigg
+Mike Marshall;1960;Joe Quigg
+Russell Brown;1960;Joe Quigg
+Will Jobson;1960;Joe Quigg
+Mickey Munoz;1960;Joe Quigg
+Tim Phares;1960;Mickey Munoz
+Danny Calahan;1960;Mike Diffenderfer
+Doug Haut;1960;Mike Diffenderfer
+Ben Aipa;1960;Mike Diffenderfer
+Steve Coletta;1960;Mike Diffenderfer
+Gary McNabb;1960;Mike Diffenderfer
+Tommy Lewis;1960;Mike Diffenderfer
+Tom Mobley;1960;Mike Diffenderfer
+Ernie Higgins;1960;Mike Diffenderfer
+Don Koplien;1960;Mike Diffenderfer
+Danny Calohan;1960;Mike Diffenderfer
+Jimmy Lewis;1960;Mike Diffenderfer
+Ryan Dotson;1960;Mike Diffenderfer
+Rich "Toby" Pavel;1960;Mike Diffenderfer
+Tom Eberly;1960;Mike Diffenderfer
+Bill Minard;1960;Mike Diffenderfer
+Charlie Smith;1960;Doug Haut
+Mark Angell;1960;Doug Haut
+Al Dove;1960;Ben Aipa
+Dan Demers;1960
+Ron Heavysides;1960;;x
+Dan Heritage;1960
+Reynolds Yater;1960;Hobie Alter
+Bob Wise;1960;Hobie Alter
+Tom Morey;1960;Hobie Alter
+Ralph Parker;1960;Hobie Alter
+John Whitmore;1960;Hobie Alter
+Rodney Sumpter;1960;Hobie Alter
+Terry Martin;1960;Hobie Alter
+Geoffrey Logan;1960;Hobie Alter
+Glen D'Arcy;1960;Hobie Alter
+John Bradbury;1960;Reynolds Yater
+Matt Moore;1960;Reynolds Yater
+Wayne Rich;1960;Reynolds Yater
+Bill Shrosbee;1960;Wayne Land
+Midget Smith;1960;Terry Martin
+Bruce Jones;1960;Terry Martin
+Mike Richardson;1960;Geoffrey Logan
+Richard Joly;1960;Geoffrey Logan
+Hoy Runnels;1960;Geoffrey Logan
+Ron McLeod;1960;Mike Hynson
+Les Potts;1960;Mike Hynson
+Mike Davis;1960;Reynolds Yater
+Marc Andreini;1960;Reynolds Yater
+Loren Yater;1960;Reynolds Yater
+Bob Davies;1960
+Allan Byrne;1960;Bob Davies
+Hamish Graham;1960;Allan Byrne
+Dan Taylor;1960;Matt Moore
+Domond Lee;1960;Bob Wise
+Rich Landerer;1960;Bob Wise
+Kyle Bernard;1960;Bob Wise
+Dan Highland;1960;;x
+Brian Ingham;1970;;x
+Rick Holt;1970;;x
+Larry "Pops" Battisti;1970
+Nigel Semmens;1960;Rodney Sumpter
+Timmy Patterson;1960;Terry Martin
+Yancy Spencer;1960;Terry Martin
+Dale Showell;1960
+Dave Nuckles;1960;Dale Showell
+Eddie Dunnavant;1960;Dale Showell
+Dale Showell (2);1960
+Eddie Dunnavant (2);1960;Dale Showell (2)
+Ed Leasure;1960
+Tom Neilson;1970;Ed Leasure
+Grant "Pee Wee" Harrison;1960;Larry Gordon
+Dwayne Brown;1960;Larry Gordon
+Bobby Thomas;1960;Larry Gordon
+Roger Ross;1960;Larry Gordon
+Skip Frye;1960;Larry Gordon
+Steve Lis;1960;Skip Frye
+Pat Cosgrove;1960;Skip Frye
+Paul Bordieri;1960;Skip Frye
+Brian Waters;1960;Skip Frye
+Rick Bullock;1960;Brian Waters
+Larry Strada;1960;Dick Brewer
+Wayne Miyata;1960;Dick Brewer
+Sidney Madden;1960;Dick Brewer
+Owl Chapman;1960;Dick Brewer
+Rob Burns;1960;Dick Brewer
+Vinny Bryan;1960;Dick Brewer
+Steve Walden;1960;Dick Brewer
+Ed Searfoss;1960;Dick Brewer
+Pat Rawson;1960;Dick Brewer
+Randy Rarick;1960;Dick Brewer
+Reno Abellira;1960;Dick Brewer
+Gerry Lopez;1960;Dick Brewer
+Gary Linden;1960;Dick Brewer
+Barry Kanaiaupuni;1960;Dick Brewer
+Steve Clark;1960;Dick Brewer
+John Carper;1960;Dick Brewer
+Bill Barnfield;1960;Dick Brewer
+Al Merrick;1960;Dick Brewer
+Tom Parrish;1960;Dick Brewer
+Jim Turner;1960;Dick Brewer
+James Turnbull;1960;Ed Searfoss
+Hank Mobley;1960;;x
+Mike Larmont;1960;Randy Rarick
+Dennis Pang;1960;Randy Rarick
+John Peck;1960;#Larmont
+Bill Stewart;1960;Rick James
+Randy Sleigh;1960;Rick James
+Cippy Cabato;1960;;x
+Topper Driggs;1960;;x
+Bob Carbonell;1960;;x
+Donnie Peterson;1960;;x
+Gunther Rohn;1960;;x
+Doug Roth;1960;;x
+John Mel;1960
+Bob Miller;1960;Dewey Weber
+Bob Kraus;1960;Al Merrick
+Russell Hoyte;1960;Al Merrick
+Glenn Minami;1960;Tom Parrish
+Phil Byrne;1960;Tom Parrish
+Rusty Preisendorfer;1960;Jim Turner
+Greg Sauritch;1960;Rusty Preisendorfer
+Brian Clark;1960;Bill Stewart
+Don Kadawaki;1960;Wayne Miyata
+Dave Higley;1960;Wayne Miyata
+Carl Hayward;1960;Dwayne Brown
+Herb Spitzer;1960;Steve Lis
+Laroy Dennis;1960;;x
+Jim Campbell;1970;;x
+Chip Brown;1970;;x
+Brian Waters (2);1960;Skip Frye
+Tony Staples;1960;Skip Frye
+Steve Seebold;1960;Skip Frye
+Steve Pendarvis;1960;Skip Frye
+Larry Mabile;1960;Skip Frye
+David Craig;1960;Skip Frye
+Terry Goldsmith;1960;Tony Staples
+Mike O'Day;1960;Gordon "Gordie" Duane
+Cowan Cheng;1960;Rob Burns
+Terry Senate;1960;Steve Boehne
+Wayne Brown;1960;Steve Boehne
+Chris "Slick" Schlinkenmeyer;1960;Steve Boehne
+John Leasing;1960;Phil Becker
+Brian Hinde;1960;Randy Rarick
+Wayne Okamoto;1960;Herbert "Bing" Copeland
+Jeff Stoner;1960;Rick Stoner
+Pat Ryan;1960;Greg Noll
+Dennis Jarvis;1960;Pat Ryan
+Jeff Clark;1960;Gary Linden
+Ken Bradshaw;1960;Barry Kanaiaupuni
+Dick Keating;1960;Jeff Clark
+Robin Prodonovich;1960;Mike Eaton
+Albert "ACE" Elliott;1960;Mike Eaton
+Bruce "Bagger" Hansel;1960;Bill Barnfield
+Joe Bark;1960;Ed Talbot
+David Pu'u;1960;Al Merrick
+Allen Gibbons;1960;Al Merrick
+Allen White;1960;Glenn Minami
+Milton Willis;1960;Jim Turner
+Michael Willis;1960;Jim Turner
+Stu Kenson;1960;Rusty Preisendorfer
+Jeff Alexander;1960;Rusty Preisendorfer
+George Robinson;1960;Johnny Rice
+Mike Winterburn;1960;Johnny Rice
+Mike Vasquez;1960;Dale Velzy
+Pierre "Fly" Van Swae;1960;Dale Velzy
+Bob Harvey;1960;Dale Velzy
+Bruce "Snake" Gabrielson;1960;Dale Velzy
+William "Stretch" Riedel;1960;Mike Riedel
+Steve Schoefield;1960;Mike Winterburn
+Nathan Pratt;1960;Jeff Ho
+Dean Edwards;1960;Jeff Ho
+Jeff Timpone;1960;Bob "OLE" Olson
+Shawn Stussy;1960;Bob "OLE" Olson
+Marc Spowart;1960;Matthew "Spider" Murphy
+Ron Ford;1960;Gordon Woods
+John Belik;1960;Bob Simmons
+Eric Arakawa;1960;Harold "Iggy" Ige
+Steve Brom;1960;Tony Channin
+J Riddle;1960;Robbie Dick
+Mickey McCarthy;1960;Greg Loehr
+Jeff Klugel;1960;Greg Loehr
+Scott Busby;1960;Greg Loehr
+Rick Rasmussen;1960;Greg Loehr
+Randy Vetterli;1960;Doug Haut
+Doug Schroedel;1960;Doug Haut
+Jim Richardson;1960;Doug Haut
+Billy Tolhurst;1960;;x
+Dave Willingham;1960;;x
+Cino Magallenes;1960;Ben Aipa
+Stan Fuji;1960;Ben Aipa
+Rich Tumility;1960;Gary McNabb
+Craig Hollingsworth;1960;Gary McNabb
+Xanadu;1960;Gary McNabb
+Geoff Darby;1960;Laurie Hohensee
+Jim Pollard;1960;Laurie Hohensee
+Rick Neilsen;1960;Laurie Hohensee
+Col (Newcastle) Smith;1960;Jim Pollard
+Mike Losordo;1960;;x
+Clyde Beaty;1960;Mike Perry
+Greg Mungall;1960;Clyde Beaty
+Pete Schroff;1960;Mike Croteau
+Murray Bourton;1960;Gordon Merchant
+Dominic Wybrow;1960;Murray Bourton
+Brian Austen;1960;Joe Larkin
+Michael Peterson;1960;Brian Austen
+Billy Grant;1960;Brian Austen
+Tommy Peterson;1960;Michael Peterson
+Thornton Fallander;1960;Richard Harvey
+Tracy Richmond;1960;Mike Diffenderfer
+Joe Lynch;1960;Mike Diffenderfer
+Cort Gion;1960;Mike Diffenderfer
+Dennis Choate;1960;Mike Diffenderfer
+Brian Bulkley;1960;Mike Diffenderfer
+Doug Bell;1960;Midget Farrelly
+Mike Russo;1960;Tom Eberly
+Chuck Burns;1960;Tom Eberly
+Tom Nellis;1960;Tom Eberly
+Bob Hurley;1960;Tom Eberly
+Gordon Quigg;1960;Joe Quigg
+Michio Degawa;1960;Mickey Munoz
+Dave Hill;1960;Mickey Munoz
+Bob Martin;1960;;x
+Frank Lotta;1960;;x
+Peter Townend;1960;Dick Van Straalen
+Herbie Fletcher;1960;Phil Edwards
+Haden Kenny;1960
+Darrell "Rooster" Dell;1970;Haden Kenny
+Will Allison;1960;Pete Dooley
+Bob Rohmann;1960;Pete Dooley
+Jim Waide;1960;Don Hansen
+Pat Flecky;1960;Bill Hamilton
+Ned McMahon;1960;Ed Wright
+Jack Jensen;1960;Ed Wright
+Brian Fredrickson;1960;Ed Wright
+Tim Bessell;1960;Ed Wright
+Greg Webber;1960;Terry Fitzgerald
+Jeff Bushman;1970
+Bob Comstock;1970;Jeff Bushman
+Paul Pascoe;1960;Bob McTavish
+Frank McWilliams;1960;Bob McTavish
+Simon Anderson;1960;Bob McTavish
+Phil Myers;1960;Bob McTavish
+Brian McGregor;1960;Bob McTavish
+Mark Richards;1960;Geoff McCoy
+Greg Pautsch;1960;Geoff McCoy
+Rodney Dahlberg;1960;Mark Richards
+Marty Keesecker;1960;Bob White
+Bill Cilla;1960;Nat Young
+Mitchell Rae;1960;Nat Young
+Kent Smith;1960
+Roger Hinds;1960;Kent Smith
+Brad Mayes;1960;Chris Brock
+Steven Ashley;1960;Peter Ashley
+Joe Blair;1960
+Ted James;1970;Joe Blair
+John Ashton;1970;Joe Blair
+Charles Williams;1970;Ted James
+John Parton;1970;Ted James
+Wayne Roach;1960;Johnny Rhodes
+Terry Richardson;1960;Kevin Parkinson
+Terry "Snake" Bishop;1960;Kevin Parkinson
+Terry Cooper;1960;Brian Jackson
+Robert Liddell;1960;Brian Jackson
+Mike Cundith;1960;George Greenough
+Tim Bowler;1960;Greg Liddle
+Richie West;1960;Mike Cundith
+Bob Duncan;1970;Richie West
+Jim Wade;1960;Chuck Dent
+Paul Naude;1960;;x
+Mike Turnbull;1960;;x
+Kym Thompson;1960;;x
+Bob Skalak;1970;;x
+Joe Shriver;1970;;x
+Steve Morgan;1970;;x
+Paulo Cabral;1970;;x
+Geoff Rashe;1990;Bob Pearson
+Pat Morgan;1970
+Maurice Cole;1970;Pat Morgan
+Michael Anthony;1970;Maurice Cole
+Lance Collins;1970
+Richie Collins;1970;Lance Collins
+Ward Coffey;1980;Bob Pearson
+Gurney Collins;1980;;x
+Bill "Blinky" Hubina;1970;John Bradbury
+John Pyzel;1990;Hamish Graham
+Ryan Moore;1990;Matt Moore
+Jeff "Rat" Battisti;1990;Larry "Pops" Battisti
+Jim Fuller;1970
+Robert "Redman" Manville;1970;Jim Fuller
+Jeff Wagner;1970;Jim Fuller
+Bill Sternbridge;1970;Jim Fuller
+Mark Ellis;1970;Terry Martin
+Jeff McCallum;1970;Skip Frye
+Josh Tudor;1970;Skip Frye
+Roger Beal;1970;Skip Frye
+Tom Wegener;1990;Skip Frye
+Joel Tudor;1990;Skip Frye
+Kevin Connelly;1990;Skip Frye
+James Accardi;1990;Skip Frye
+Doug Wright;1970
+Stu Sharpe;1970;Doug Wright
+Chuck Andrus;1970;;x
+Nestor Ramirez;1970;;x
+Bruce Ragan;1970;;x
+Jay Novak;1970;;x
+Carl Schaper;1970;;x
+Dick "Rozo" Rosbourough;1970;;x
+Max Macdonald;1970;Steve Boehne
+Dan Boehne;1970;Steve Boehne
+Col Ladhams;1980
+Mick Button;1980;Col Ladhams
+Peter Benjamin;1970;Pat Rawson
+Steve Schlinkenmeyer;1970;Chris "Slick" Schlinkenmeyer
+Russel Specht;1980
+Jason Stevenson;1980;Russel Specht
+PJ Wahl;1970;Dick Brewer
+Jim Turner (70s);1970;Dick Brewer
+Craig Sugihara;1970;Dick Brewer
+Wayne Santos;1970;Dick Brewer
+Tom Parrish (70s);1970;Dick Brewer
+Greg Jensen;1970;Dick Brewer
+Ron House;1970;Dick Brewer
+Tony "Doris" Elthrington;1970;Dick Brewer
+Buddy Dunphy;1970;Dick Brewer
+Steve Durham;1970;Dick Brewer
+Terry Chung;1970;Dick Brewer
+Dick Catri;1970;Dick Brewer
+Hank Byzak;1970;Dick Brewer
+Dave Aherns;1970;Dick Brewer
+Sam Hawk;1970;Dick Brewer
+Mike Baron;1970;Dick Brewer
+Larry Ricci;1970;Dick Brewer
+Glenn Pang;1970;Dick Brewer
+Ed Angulo;1970;Tom Parrish (70s)
+Pedro Vasquez;1970;;x
+Matt Calvani;1970;Herbert "Bing" Copeland
+Casey McCrystal;1980;Brian Clark
+Todd Proctor;1980;Casey McCrystal
+Jeff Johnson;1970;Gerry Lopez
+Blake Case;1980;Bill Stewart;?
+Sean Rhodes;1990;Dick Keating
+Peter Mel;1970;John Mel
+Mike Wellman;1970;;x
+Richard Munson;1970;Dick Catri
+Jeff Crawford;1970;Dick Catri
+Hector Hernandez;1970;;x
+Wally Puha;1970;Mike Baron
+Guy Takayama;1980;Donald Takayama
+Mike Baumea;1970;Dick Brewer
+Chris Christenson;1990;Dick Brewer
+Tom Hogan;1970;Jimmy Phillips
+Richard Chellemi;1970;Jimmy Phillips
+Gary Hanel;1970;Wayne Lynch
+Dan Van Zanten;1970;Wayne Lynch
+Chris Puha;1970;Gary Hanel
+Jeff "Doc" Lausch;1970;Shawn Stussy
+Michael Schermeyer;1970;Rick Rasmussen
+Luke Moore;1970;Michael Schermeyer
+Steve Moret;1970;Bill Bahne
+Mike Casey;1970;Bill Bahne
+Tito Rosemberg;1970;Bill Bahne
+Lynn Shell;1970;Scott Busby
+Rich Price;1970;Doug Haut
+Robert Strickland;1970
+Pat Mulhern;1970;Robert Strickland
+John Lucas;1970;Robert Strickland
+Bruce Grimes;1970;John Lucas
+Mike Paugh;1970;Dan Demers
+Pat Taylor;1970;Steve Coletta
+Shane Smith;1980;Mike Paugh
+Darren Handley;1970;Murray Bourton
+James Cheal;1990;Darren Handley
+Dale Chapman;1990;Tony Dempsey
+Tim Grass;1970;Bill Hicks
+Bill Hicks;1970
+John Schultze;1970;Bill Hicks
+Hall Dennon;1970;;x
+Davo Dietrich;1970;;x
+Peter Clark;1970
+Peter Glasson;1970;Peter Clark
+Brian Heritage;1970;Dan Heritage
+Scott Crump;1970;Tom Eberly
+Terry Bishop;1970
+Steve Griffiths;1970;Terry Bishop
+Neal Purchase;1970
+Neal Purchase Jr.;1990;Neal Purchase
+Brian Szymanski;1970;Ed Wright
+Charlie "Chas" Wickwire;1980;;x
+Stuart Campbell;1970;Terry Fitzgerald
+Robert Weiner;1980;;x
+Fernando "Sheena" Ribeiro;1980;;x
+Kelly Richards;1970;Eddie Dunnavant (2)
+Jamie Tuttle;1970;Eddie Dunnavant (2)
+Greg Giddings;1980;Greg Pautsch
+Bruce Fowler;1970;Jeff White
+Mike Doyle (70s);1970;Marty Keesecker
+Bert Burger;1970;Lin Dibben
+Tim Nolte;1980;Mike Doyle (70s)
+Josh Dowling;1980;;x
+Rick Rock;1980;;x
+Kim Purington;1980
+Roy Sanchez;1980;Kim Purington
+Greg Griffin;1970;Bob Wise
+Paul Carr;1970;Timmy Patterson
+Chris Kaysen;1980;;x
+Paul Kotzebue;1980;;x
+Tommy Tanaka;1970;Ernie Tanaka
+Sean Slater;1990;Ed Leasure
+Tyler Hatzikian;1990;Hap Jacobs
+Tim Stamps;1990;Rich Harbour
+Jeff Hall;2000;Skip Frye
+Chris Goulding;1980;;x
+Mauricio Gil;1980;;x
+John Gillis;1980;;x
+Jesse Fernandez;1990;Robert "Redman" Manville
+Matt Biolos;1990;Jim Fuller
+Ed Burke;1990;Pat Curren
+Jonathan Pacbian;1990;Ed Burke
+Bill Johnson;1990;Tom Neilson
+Joe Johnson;1990;Bill Johnson
+Gary Larson;1990;Steve Boehne
+Ryan Sakal;1990;Ed Sakal
+Eli Ustick;1990;Chris "Slick" Schlinkenmeyer
+David Barr;1990;Gary Linden
+Jed Noll;1990;Greg Noll
+Brian Tudor;1990;;x
+Adam Warden;1990;Al Merrick
+Tom Nesbit;1970;Al Merrick
+Marcio Zouvi;1970;Al Merrick
+Britt Merrick;1970;Al Merrick
+Marlin Bacon;1970;Al Merrick
+Shea Weber;1980;Bill Barnfield
+Steve Rex;1980;;x
+Heitor Fernandez;1980;Tom Parrish
+Carl Studanitz;1980
+Mauricio DeSouza;1990;Carl Studanitz
+Charlie Baldwin;1980;Dick Catri
+Steve Barto;1980;Rusty Preisendorfer
+Chris Frohoff;1980;Rusty Preisendorfer
+Chris Borst;1980;Rusty Preisendorfer
+Dave Parmenter;1980;Rusty Preisendorfer
+Mark Peece;1980;Rusty Preisendorfer
+Mike Walker;1990;Rusty Preisendorfer
+Scott Raisbeck;1990;Rusty Preisendorfer
+Fletcher Chouinard;1990;Dave Parmenter
+Chris Stelzl;1990;;x
+Bill Bragg;1970;Dale Velzy
+Dave Levy;1980;Jimmy Phillips
+Mike Daniels;1980;Jimmy Phillips
+Darren Craig;1980;Jimmy Phillips
+Glenn Kugel;1980;Jeff Klugel
+Ted Kearns;1980;Mickey McCarthy
+Steve Head;1980;Mickey McCarthy
+Matt Kechele;1980;Greg Loehr
+Ricky Carroll;1980;Greg Loehr
+Bret Marumoto;1980;Eric Arakawa
+Matt Yerxa;1980;Eric Arakawa
+Chris Birch;1980;Ricky Carroll
+Michel Junod;1980;Carl "Tinker" West
+Sammy Barker;1990;Greg Loehr
+Cortney Parks;1970;Greg Loehr;?
+Jack Jensen (80s);1980;Bill Bahne
+Keola Rapoza;1980;;x
+Wes Oshiro;1980;;x
+Chuck Basset;1990;;x
+Rob Striker;1990;;x
+Bob Harbour;1990
+Robbie Kneigle;2000;Bob Harbour
+Bob Yinger;1990;;x
+Matt Kinoshita;1980;Ben Aipa
+Akila Aipa;1980;Ben Aipa
+Craig Kawamura;1990;Ben Aipa
+Larry Templin;1980;Rich Price
+Greg Geiselman;1990;Robert Strickland
+Avalino Bartos;1980;Gary McNabb
+Chris Ruddy;1980;John Holly
+Chad Alasantro;1990;Xanadu;?
+Shawn Ambrose;1990;Bill Caster;?
+Kerry Tokoro;1980;;x
+Misao Tako;1980;;x
+Wade Tokoro;1980;;x
+Mark Schneider;1980;;x
+Dennis Murphy;1980;;x
+Dave Pearson;1990;;x
+Steve Ford;1990;Tom Eberly
+Manny Caro;1990;Rich "Toby" Pavel
+Danny Hess;2000;Rich "Toby" Pavel
+DJ Kane;2000;Rich "Toby" Pavel
+Ian Zamora;2000;Rich "Toby" Pavel
+Luke Stedman;1990;Shane Stedman
+Craig Albers;1990;;x
+Rob House;1990;;x
+Luke Short;1990;Simon Anderson
+John Moore;1990;;x
+Vic Otten;1990;;x
+Tommy Moore;1990;Bill Frierson
+Peter Arslanian;1990;John Ashton
+Mike Estrada;1990;Lance Collins
+Cordell Miller;1990;Mike Estrada`;
+
+const DEC=[1910,1920,1930,1940,1950,1960,1970,1980,1990,2000];
+const P=new Map();
+for(const l of RAW.split('\n')){const [n,d,m,u]=l.split(';');if(!P.has(n))P.set(n,{n,d:+d,m:m||null,u:u==='?',nt:u==='x',k:[]});}
+for(const p of [...P.values()]){if(p.m&&p.m[0]==='#'&&!P.has(p.m))P.set(p.m,{n:p.m,ph:1,d:p.d,m:null,u:0,nt:1,k:[]});const g=P.get(p.m);if(g&&g.ph)g.d=Math.min(g.d,p.d);}
+for(const p of P.values()){if(p.ph)p.d=Math.max(1910,p.d-10);if(p.m&&!P.has(p.m))p.m=null;if(p.m)P.get(p.m).k.push(p);}
+const ORIG={"HAW": ["Duke Kahanamoku", "George Freeth", "Reno Abellira", "Gerry Lopez", "Glenn Minami", "Bob Shepherd", "Eric Arakawa", "Dennis Pang", "Ben Aipa", "Donald Takayama", "Harold \"Iggy\" Ige", "John Carper", "Dick Brewer", "Wally Froiseth", "Tom Parrish", "Tom Parrish (70s)", "Ryan Dotson", "Randy Rarick", "Ron House", "Buddy Dunphy", "Barry Kanaiaupuni", "John Kelly", "Woody Brown", "Rabbit Kekai", "Fran Heath", "George Downing", "Pat Rawson", "Owl Chapman", "Fred Van Dyke", "Tiger Espere", "Abel Gomes", "Bill Hamilton", "Paul Strauch", "Bill Barnfield", "Ken Bradshaw"], "USA": ["Robert August", "Tom Blake", "Richie Collins", "Mike Diffenderfer", "Mike Doyle", "Skip Frye", "George Greenough", "Mike Hynson", "Wayne Miyata", "Mickey Munoz", "Greg Noll", "Bob Simmons", "Joel Tudor", "Dale Velzy", "Dewey Weber", "Jack O'Neill", "Greg Loehr", "Matt Kechele", "Pete Dooley", "Terry Martin", "Duncan Campbell", "Malcolm Campbell", "Shawn Stussy", "Dave Parmenter", "Rusty Preisendorfer", "George \"Peanuts\" Larson", "Pat Curren", "Tom Eberly", "Randy French", "William \"Stretch\" Riedel", "John Bradbury", "Al Merrick", "Reynolds Yater", "Steve Lis", "Mike Eaton", "Don Hansen", "Will Jobson", "Chuck Dent", "Gordon \"Gordie\" Duane", "Pete Schroff", "Tak Kawahara", "Hap Jacobs", "Greg Liddle", "Phil Becker", "Lance Carson", "John Smith", "Jack Haley", "Chris Christenson", "Lorrin Harrison", "Matt Kivlin", "Joe Quigg", "Hobie Alter", "Herbert \"Bing\" Copeland", "Bill Stewart", "Matt Biolos", "Charlie Bunger", "Dick Catri", "Gard Chapin", "Jeff Clark", "Tulie Clark", "Claude Codgen", "Con Colburn", "Bob Cooper", "Jeff Crawford", "Phil Edwards", "Herbie Fletcher", "Jim Foley", "Larry Gordon", "Rich Harbour", "Sam Hawk", "Dan Heritage", "Walter Hoffman", "Bob Hurley", "Dennis Jarvis", "Dick Keating", "Merv Larson", "Gary Linden", "Mark Martinson", "Peter Mel", "Tom Morey", "Pat Mulhern", "Greg Mungall", "John Peck", "Pete Peterson", "Steve Pezman", "Rick Rasmussen", "Dave Rochlen", "Yancy Spencer", "Dave Sweet", "Carl \"Tinker\" West", "Bob White", "Balsa Bill Yerkes", "Marc Andreini", "Mark Angell", "Gene Belshe", "Matt Calvani", "Carl Ekstrom", "Doug Haut", "Barry \"Bear\" Mirandon", "Al Nelson", "Timmy Patterson", "Floyd Smith", "Rick Stoner", "Joey Thomas"], "AUS": ["Simon Anderson", "Midget Farrelly", "Wayne Lynch", "Michael Peterson", "Bob Pike", "Mark Richards", "Peter Townend", "Greg Clough", "Gordon Merchant", "Terry Fitzgerald", "Scott Dillon", "Denny Keogh", "Shane Stedman", "Richard Harvey", "Dick Van Straalen", "Mike Perry", "Maurice Cole", "Bert Burger", "Bill Wallace", "Geoff McCoy", "Phil Byrne", "Barry Bennett", "\"Snowy\" McAlister", "Gordon Woods", "Frank Adler", "Nat Young", "Bob McTavish", "Peter Drouyn", "Joe Larkin", "Terry Richardson", "Col (Newcastle) Smith", "Col (Sydney) Smith", "Ted Spencer", "Claude West", "Keith Paull", "Jim Pollard", "Tommy Peterson"], "RSA": ["Matthew \"Spider\" Murphy", "Mike Larmont", "Paul Naude", "John Whitmore"], "BRA": ["Marcio Zouvi", "Tito Rosemberg"], "FRA": ["Michel Barland"], "NZL": ["Wayne Parkes", "Allan Byrne"], "ENG": ["Rodney Sumpter", "Nigel Semmens"]};
+const OMAP={};for(const k in ORIG)for(const n of ORIG[k])OMAP[n]=k;
+const ONAME={USA:'United States',HAW:'Hawaii',AUS:'Australia',RSA:'South Africa',BRA:'Brazil',FRA:'France',NZL:'New Zealand',ENG:'England',UNK:'Unknown'};
+for(const p of P.values())p.o=OMAP[p.n]||'UNK';
+// Encyclopedia of Surfing notes: this page's own short summaries of the related entries
+const EOSN={"Bob Shepherd":["d","Learned from Joe Quigg","https://www.eos.surf/encyclopedia/shepherd-bob"],"Wally Froiseth":["s","Informally mentored by Blake","https://www.eos.surf/encyclopedia/froiseth-wally"],"Bob Simmons":["s","Learned board-building basics from Chapin","https://www.eos.surf/encyclopedia/simmons-bob"],"George Downing":["s","Lived with Froiseth as a teen; Froiseth was a surrogate father","https://www.eos.surf/encyclopedia/froiseth-wally"],"Reynolds Yater":["s","Apprenticed at Hobie, then at Velzy","https://www.eos.surf/encyclopedia/yater-renolds"],"Terry Martin":["s","Spent much of his career at Hobie","https://www.eos.surf/encyclopedia/martin-terry"],"Skip Frye":["s","Worked at Gordon & Smith from his early years","https://www.eos.surf/encyclopedia/frye-harry-skip"],"Tak Kawahara":["s","Learned to shape at Con Surfboards","https://www.eos.surf/encyclopedia/kawahara-tak"],"John Bradbury":["s","Informally mentored by Yater","https://www.eos.surf/encyclopedia/bradbury-john"],"Matt Biolos":["d","Learned the basics at Herbie Fletcher Surfboards","https://www.eos.surf/encyclopedia/biolos-matt"],"Dick Brewer":["s","Shepherd named as his primary influence (Diffenderfer also a mentor)","https://www.eos.surf/encyclopedia/shepherd-bob"],"Pat Rawson":["s","Influenced by Brewer and Tom Parrish","https://www.eos.surf/encyclopedia/rawson-pat"],"Randy Rarick":["s","Learned from Downing and Brewer","https://www.eos.surf/encyclopedia/rarick-randy"],"Reno Abellira":["s","Learned the craft from Brewer","https://www.eos.surf/encyclopedia/abellira-reno"],"Gerry Lopez":["s","Mentored by Brewer","https://www.eos.surf/encyclopedia/lopez-gerry"],"John Carper":["d","Rusty Preisendorfer named as informal mentor","https://www.eos.surf/encyclopedia/preisendorfer-rusty"],"Bill Barnfield":["d","Listed among shapers mentored or influenced by Tom Parrish","https://www.eos.surf/encyclopedia/parrish-tom"],"Tom Parrish":["d","Credits Gerry Lopez with teaching him","https://www.eos.surf/encyclopedia/parrish-tom"],"Dick Catri":["s","Learned at Surfboards Hawaii, Brewer's shop","https://www.eos.surf/encyclopedia/catri-dick"],"Sam Hawk":["s","Brewer protege","https://www.eos.surf/encyclopedia/hawk-sam"],"Joel Tudor":["d","Long association was with Donald Takayama","https://www.eos.surf/encyclopedia/tudor-joel"],"Dennis Pang":["d","Gerry Lopez named as an early mentor","https://www.eos.surf/encyclopedia/pang-dennis"],"Ken Bradshaw":["d","George Downing named as informal mentor (not specifically for shaping)","https://www.eos.surf/encyclopedia/bradshaw-ken"],"Phil Byrne":["s","Informal apprenticeship with Parrish","https://www.eos.surf/encyclopedia/byrne-phil"],"Dave Parmenter":["s","Rusty informally mentored Parmenter","https://www.eos.surf/encyclopedia/preisendorfer-rusty"],"Peter Mel":["s","John's son","https://www.eos.surf/encyclopedia/mel-peter"],"Hap Jacobs":["s","Partnered with Velzy in Velzy-Jacobs","https://www.eos.surf/encyclopedia/jacobs-dudley-hap"],"Herbert \"Bing\" Copeland":["s","Learned from Velzy","https://www.eos.surf/encyclopedia/copeland-bing-herbert"],"Greg Noll":["s","Learned from Velzy","https://www.eos.surf/encyclopedia/copeland-bing-herbert"],"Donald Takayama":["s","First shaping job was at Velzy-Jacobs","https://www.eos.surf/encyclopedia/takayama-donald"],"Phil Becker":["s","Long-time head shaper at Rick Surfboards; learned the craft from Velzy and Jacobs","https://www.eos.surf/encyclopedia/becker-phil"],"Bill Stewart":["s","Worked for Rick James (also Hobie and others)","https://www.eos.surf/encyclopedia/stewart-bill"],"William \"Stretch\" Riedel":["s","Son of a surfboard-shaper father (not named in the entry)","https://www.eos.surf/encyclopedia/riedel-bill-stretch"],"Harold \"Iggy\" Ige":["d","Early jobs were with Greg Noll and Velzy, then Weber","https://www.eos.surf/encyclopedia/ige-harold-iggy"],"Greg Loehr":["d","Early work was for Dick Catri and other East Coast labels","https://www.eos.surf/encyclopedia/loehr-greg"],"Carl Ekstrom":["s","Opened a shop with Nelson","https://www.eos.surf/encyclopedia/ekstrom-carl"],"Tito Rosemberg":["d","Learned at Surfboards Hawaii (Encinitas), then Gordon & Smith","https://www.eos.surf/encyclopedia/rosemberg-tito"],"Matthew \"Spider\" Murphy":["d","Mostly self-taught; Diffenderfer an early influence","https://www.eos.surf/encyclopedia/murphy-matthew-spider"],"Lance Carson":["d","Became a shaper at Jacobs Surfboards","https://www.eos.surf/encyclopedia/carson-lance"],"Mike Perry":["s","Taught shaping basics by Downing","https://www.eos.surf/encyclopedia/perry-mike"],"Keith Paull":["s","Worked for Larkin","https://www.eos.surf/encyclopedia/larkin-joe"],"Gordon Merchant":["s","Worked for Larkin","https://www.eos.surf/encyclopedia/larkin-joe"],"Peter Townend":["d","Worked for Joe Larkin (Van Straalen is under Larkin on the poster)","https://www.eos.surf/encyclopedia/larkin-joe"],"Peter Drouyn":["d","Worked for Joe Larkin (Hohensee is under Larkin on the poster)","https://www.eos.surf/encyclopedia/larkin-joe"],"Michael Peterson":["d","Worked for Joe Larkin (Austen is under Larkin on the poster)","https://www.eos.surf/encyclopedia/larkin-joe"],"Greg Clough":["s","Worked for Farrelly Surfboards","https://www.eos.surf/encyclopedia/clough-greg"],"Mike Diffenderfer":["s","Influenced by Quigg's designs; mentored by Pat Curren","https://www.eos.surf/encyclopedia/diffenderfer-mike"],"Ryan Dotson":["d","Informal apprenticeship was with Dick Brewer","https://www.eos.surf/encyclopedia/dotson-ryan"],"Akila Aipa":["s","Ben's son","https://www.eos.surf/encyclopedia/aipa-ben"],"Brian Heritage":["s","Dan's son; took over shaping at Heritage","https://www.eos.surf/encyclopedia/heritage-dan"],"Terry Fitzgerald":["d","Informal lessons from Dick Brewer; worked for Joe Larkin","https://www.eos.surf/encyclopedia/fitzgerald-terry"],"Bob McTavish":["d","Scott Dillon gave him shaping instruction","https://www.eos.surf/encyclopedia/dillon-scott"],"Mark Richards":["d","Studied with Dick Brewer in 1977, after he was already shaping","https://www.eos.surf/encyclopedia/richards-mark"],"Wayne Parkes":["s","Informal apprenticeship under McTavish","https://www.eos.surf/encyclopedia/parkes-wayne"],"Jim Foley":["d","Shaping job came from Jack O'Neill","https://www.eos.surf/encyclopedia/foley-jim"],"Col (Sydney) Smith":["d","Early work was at Keyo, McCoy and Hot Buttered","https://www.eos.surf/encyclopedia/smith-col-sydney"],"Chuck Dent":["s","Worked at Jack Haley Surfboards","https://www.eos.surf/encyclopedia/dent-chuck"],"Pat Mulhern":["d","Learned from his father and Donald Takayama","https://www.eos.surf/encyclopedia/mulhern-pat"],"Richie Collins":["s","Lance's son","https://www.eos.surf/encyclopedia/collins-richie"]};
+const eosLink=u=>`<a href="${u}" target="_blank" rel="noopener">Read the entry<span class="vh"> (opens in a new tab)</span> \u2197</a>`;
+const eosC=p=>{const e=EOSN[p.n];return e?`<div class="ceos"><b>Encyclopedia of Surfing</b> ${esc(e[1])}. ${eosLink(e[2])}</div>`:''};
+const eosP=p=>{const e=EOSN[p.n];return e?`<h3>In the Encyclopedia of Surfing</h3><p class="peos">${esc(e[1])}. ${eosLink(e[2])}</p><p class="note" style="margin-top:6px">Sources may name other influences; the tree follows the poster.</p>`:''};
+const dn=p=>p.ph?'mentor not traced':p.n.replace(/ \((2|\d0s)\)$/,'');
+const roots=[...P.values()].filter(p=>!p.m);
+// ---- layout
+const COL=230,ROW=22,TOP=60,LEFT=40,GENW=150;
+// each shaper stays in its own decade lane; lanes widen to fit several generations
+function effGen(p){if(p.e!=null)return;const m=p.m?P.get(p.m):null;if(m&&!m.ph){effGen(m);p.e=Math.max(p.d,m.e);p.g=m.e===p.e?m.g+1:0}else{p.e=p.d;p.g=0}}
+for(const p of P.values())if(!p.ph)effGen(p);
+const maxG={};for(const p of P.values())if(!p.ph&&(p.m||p.k.length))maxG[p.e]=Math.max(maxG[p.e]||0,p.g);
+const LW={},LS={};{let x=LEFT;for(const d of DEC){LS[d]=x;LW[d]=Math.max(COL,((maxG[d]||0)+1)*GENW+40);x+=LW[d]}}
+const dx=d=>LS[d];
+let y=TOP;
+function place(p,px){p.x=p.ph?(px??LEFT):LS[p.e]+p.g*GENW;
+  p.k.sort((a,b)=>a.d-b.d||b.k.length-a.k.length);
+  if(!p.k.length){p.y=y;y+=ROW;return}
+  p.k.forEach(c=>place(c,p.x));p.y=(p.k[0].y+p.k[p.k.length-1].y)/2;}
+const loose=roots.filter(r=>r.nt&&!r.k.length&&!r.ph);
+roots.filter(r=>!loose.includes(r)).sort((a,b)=>a.d-b.d||desc(b)-desc(a)).forEach(r=>{place(r,null);y+=ROW*.8});
+const IND=200,bandY=y+30;{const top=bandY+60;let col=0,row=0,maxRow=0;
+ // decades before 1950 share the first column; from the 1950s on, each decade gets its own column
+ for(const d of DEC){const g=loose.filter(p=>p.d===d).sort((a,b)=>dn(a).split(' ').pop().localeCompare(dn(b).split(' ').pop()));if(!g.length)continue;
+  if(d>=1950&&row>0){col++;row=0}
+  row++;g.forEach((p,i)=>{if(i===0)p.head=d;p.x=LEFT+IND+col*COL;p.y=top+row*ROW;row++});maxRow=Math.max(maxRow,row);row++}
+ y=top+(maxRow+1)*ROW;}
+function desc(p){return p.k.reduce((s,c)=>s+1+desc(c),0)}
+const W=Math.max(LS[2000]+LW[2000],LEFT+DEC.length*COL)+40,H=y+30;
+const ns='http://www.w3.org/2000/svg',$=i=>document.getElementById(i);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+$('lanes').innerHTML=DEC.map((d,i)=>`<rect x="${dx(d)-12}" y="0" width="${LW[d]}" height="${bandY}"fill="var(${i%2?'--lane2':'--lane'})"/>`).join('');
+const all=[...P.values()],real=all.filter(p=>!p.ph);
+const bandSvg=`<rect x="0" y="${bandY}" width="${W}" height="${H-bandY}" fill="var(--panel)"/><text class="dec" x="${LEFT+IND}" y="${bandY+36}" style="font-size:22px">Also on the poster, mentor line not yet traced</text>`+loose.filter(p=>p.head).map(p=>`<text x="${p.x}" y="${p.y-16}" style="font:700 13px Barlow,sans-serif;fill:var(--red)">${p.head===2000?'2000':p.head+'s'}</text>`).join('');
+$('lanes').insertAdjacentHTML('beforeend',bandSvg);
+$('edges').innerHTML=all.filter(p=>p.m&&!P.get(p.m).ph).map(p=>{const m=P.get(p.m),mx=m.x+5,cx=(mx+p.x)/2;return `<path class="e${p.u||m.ph?' u':''}" data-c="${esc(p.n)}" d="M${mx} ${m.y}C${cx} ${m.y} ${cx} ${p.y} ${p.x-5} ${p.y}"/>`}).join('');
+$('nodes').innerHTML=real.map(p=>`<g class="n${p.ph?' ph':p.m||p.nt?'':' root'}${p.ph?'':' o-'+p.o}" data-n="${esc(p.n)}" transform="translate(${p.x} ${p.y})" tabindex="-1" aria-label="${esc(dn(p))}"><circle class="hit" r="14"/><circle r="${p.ph?3.5:5}"/><text x="9" y="4">${esc(dn(p))}</text></g>`).join('');
+
+
+// ---------- helpers
+const era=d=>d===2000?'2000':d+'s';
+const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const dot=o=>`<i class="od${o==='UNK'?' unk':''}" style="${o==='UNK'?'':'background:var(--'+o+')'}" aria-hidden="true"></i>`;
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'');
+
+// ---------- tabs
+let curView='tree';
+function showView(v){curView=v;for(const b of document.querySelectorAll('.tabs [role=tab]')){const on=b.dataset.v===v;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1}
+ for(const s of document.querySelectorAll('main>.view'))s.hidden=s.id!=='v-'+v;if(v==='tree')requestAnimationFrame(()=>{apply()})}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showView(b.dataset.v)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('.tabs [role=tab]')],i=bs.indexOf(document.activeElement);if(i<0)return;let j=null;if(e.key==='ArrowRight')j=(i+1)%bs.length;if(e.key==='ArrowLeft')j=(i-1+bs.length)%bs.length;if(j!=null){bs[j].focus();showView(bs[j].dataset.v);e.preventDefault()}});
+
+// ---------- pan / zoom
+const svg=$('svg'),vp=$('vp'),stage=$('stage');let s=1,tx=0,ty=0,anim=0;
+const vr=()=>svg.getBoundingClientRect();
+const minS=()=>Math.min(.5,vr().width/W);
+const sheetPad=()=>sheetState==='hidden'?0:PEEK;
+function clampView(){const r=vr(),cw=W*s,ch=H*s;
+ tx=cw<=r.width?(r.width-cw)/2:Math.min(0,Math.max(r.width-cw,tx));
+ ty=Math.min(8,Math.max(r.height-ch-sheetPad()-8,ty))}
+function apply(){if(!vr().width)return;clampView();vp.setAttribute('transform',`translate(${tx} ${ty}) scale(${s})`);drawMV()}
+function zoomAt(f,cx,cy){const n=Math.min(3,Math.max(minS(),s*f));tx=cx-(cx-tx)*n/s;ty=cy-(cy-ty)*n/s;s=n;apply()}
+function goTo(ntx,nty,ns){cancelAnimationFrame(anim);ns=ns??s;if(RM()){tx=ntx;ty=nty;s=ns;apply();return}
+ const a={tx,ty,s},t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/320),e=1-Math.pow(1-k,3);tx=a.tx+(ntx-a.tx)*e;ty=a.ty+(nty-a.ty)*e;s=a.s+(ns-a.s)*e;apply();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+const pts=new Map();let moved=0,pd=0,lastTap=0,lastXY=null;
+svg.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(pts.size===2){const [a,b]=[...pts.values()];pd=Math.hypot(a.x-b.x,a.y-b.y)}});
+svg.addEventListener('pointermove',e=>{const o=pts.get(e.pointerId);if(!o)return;
+ if(pts.size===2){o.x=e.clientX;o.y=e.clientY;const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=vr();if(pd)zoomAt(d/pd,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pd=d;moved=99;unfocus();return}
+ const dx2=e.clientX-o.x,dy2=e.clientY-o.y;moved+=Math.abs(dx2)+Math.abs(dy2);if(moved>6){try{svg.setPointerCapture(e.pointerId)}catch(_){}tx+=dx2;ty+=dy2;apply();unfocus()}o.x=e.clientX;o.y=e.clientY});
+const up=e=>{const was=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.size<2)pd=0;
+ if(was&&!pts.size&&moved<6&&e.type==='pointerup'){const now=performance.now(),r=vr(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(now-lastTap<320&&lastXY&&Math.hypot(x-lastXY.x,y-lastXY.y)<30){zoomAt(1.6,x,y);lastTap=0;return}lastTap=now;lastXY={x,y};
+  const g=e.target.closest&&e.target.closest('.n');if(g)select(g.dataset.n);else if(sel)clearSel()}};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=vr();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top);unfocus()},{passive:false});
+$('zin').onclick=()=>{const r=vr();zoomAt(1.35,r.width/2,(r.height-sheetPad())/2);unfocus()};
+$('zout').onclick=()=>{const r=vr();zoomAt(1/1.35,r.width/2,(r.height-sheetPad())/2);unfocus()};
+function fitW(){const r=vr(),x0=LEFT-12,x1=LS[2000]+LW[2000]-12,ns=Math.max(minS(),r.width/(x1-x0));const cy=(r.height-sheetPad())/2,wy=(cy-ty)/s;goTo(-x0*ns,cy-wy*ns,ns);unfocus()}
+$('fitw').onclick=fitW;
+addEventListener('resize',()=>{apply();placeSheet()});
+
+// ---------- decade chips
+let focusD=null;
+$('dbar').innerHTML=DEC.map(d=>`<button type="button" data-d="${d}" aria-pressed="false">${era(d)}</button>`).join('');
+const paintD=()=>{for(const b of $('dbar').children)b.setAttribute('aria-pressed',String(+b.dataset.d===focusD))};
+function unfocus(){if(focusD!==null){focusD=null;paintD()}}
+function jump(d){const i=DEC.indexOf(d),x0=LS[d]-12,x1=i<DEC.length-1?LS[DEC[i+1]]-12:W,r=vr(),avail=r.height-sheetPad();
+ const y0=(8-ty)/s,y1=(avail-ty)/s,inLane=real.filter(p=>p.x>=x0&&p.x<x1&&p.y<bandY);let nty=ty;
+ if(inLane.length&&!inLane.some(p=>p.y>=y0&&p.y<=y1)){const cy=(y0+y1)/2,n=inLane.reduce((a,b)=>Math.abs(b.y-cy)<Math.abs(a.y-cy)?b:a);nty=avail*.35-n.y*s}
+ const lw=(x1-x0)*s,ntx=lw<r.width-24?r.width/2-(x0+(x1-x0)/2)*s:-x0*s+12;
+ goTo(ntx,nty);setTimeout(()=>{focusD=d;paintD()},0)}
+$('dbar').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;jump(+b.dataset.d);b.scrollIntoView({inline:'nearest',block:'nearest',behavior:RM()?'auto':'smooth'})});
+
+// ---------- selection + bottom sheet
+const chain=p=>{const a=[];while(p.m){p=P.get(p.m);a.unshift(p)}return a};
+const kids=(p,a=[])=>{p.k.forEach(c=>{a.push(c);kids(c,a)});return a};
+let sel=null,sheetState='hidden',PEEK=170;
+const sheet=$('sheet');
+function placeSheet(){if(sheetState==='hidden'){sheet.className='';sheet.style.removeProperty('--off');sheet.setAttribute('aria-hidden','true');return}
+ sheet.setAttribute('aria-hidden','false');const h=sheet.offsetHeight,head=sheet.querySelector('.sh-head');PEEK=Math.min(h,head?head.offsetHeight+2:170);
+ sheet.className=sheetState;sheet.style.setProperty('--off',(sheetState==='full'?0:h-PEEK)+'px');const hb=sheet.querySelector('.handle-btn');if(hb){hb.setAttribute('aria-expanded',String(sheetState==='full'));hb.setAttribute('aria-label',sheetState==='full'?'Show less':'Show full details')}}
+function setSheet(st){sheetState=st;placeSheet();apply()}
+const slugOf=p=>{const b=dn(p).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return /\((2|\d0s)\)$/.test(p.n)?b+'-2':b};
+const BYSLUG=new Map();for(const p of real){p.slug=slugOf(p);if(!BYSLUG.has(p.slug))BYSLUG.set(p.slug,p)}
+function setHash(p){try{if(p)history.replaceState(null,'','#'+p.slug);else history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function select(n,center){let p=P.get(n);if(!p)return;if(p.ph)p=p.k[0];sel=p;setHash(p);tipDone();
+ const on=new Set([p.n,...chain(p).map(x=>x.n),...kids(p).map(x=>x.n)]);vp.classList.add('dim');
+ for(const g of $('nodes').children){g.classList.toggle('on',on.has(g.dataset.n));g.classList.toggle('sel',g.dataset.n===p.n)}
+ for(const e of $('edges').children)e.classList.toggle('on',on.has(e.dataset.c));
+ const g=[...$('nodes').children].find(g=>g.dataset.n===p.n);g&&$('nodes').appendChild(g);
+ fillSheet(p);if(sheetState==='hidden')setSheet('peek');else placeSheet();
+ if(center){const r=vr();const ns=Math.max(s,1);goTo(r.width*.3-p.x*ns,(r.height-PEEK)*.45-p.y*ns,ns)}
+ else{const r=vr(),sx=tx+p.x*s,sy=ty+p.y*s;if(sy>r.height-PEEK-20||sy<10||sx<0||sx>r.width-60)goTo(Math.min(tx,r.width*.3-p.x*s)===tx&&sx>=0&&sx<=r.width-60?tx:r.width*.3-p.x*s,(r.height-PEEK)*.45-p.y*s)}}
+function clearSel(){sel=null;setHash(null);vp.classList.remove('dim');for(const g of vp.querySelectorAll('.on,.sel'))g.classList.remove('on','sel');setSheet('hidden')}
+const chip=p=>`<button type="button" class="chip" data-go="${esc(p.n)}">${esc(dn(p))}${p.u?' <span title="Less certain link">?</span>':''}</button>`;
+function fillSheet(p){const m=p.m?P.get(p.m):null,c=chain(p).filter(x=>!x.ph),d=kids(p),gp=m&&m.ph?m:null,sib=gp?gp.k.filter(x=>x!==p):[];
+ const mt=m&&!m.ph?`<button type="button" class="lk" style="padding:0;min-height:0" data-go="${esc(m.n)}">${esc(dn(m))}</button>${p.u?' <small>(less certain)</small>':''}`:(gp?'Mentor line not traced':p.nt?'No mentor line on the poster':'Not shown on the poster');
+ const ob=p.o==='UNK'?`<span class="cob" style="color:var(--soft)">${dot('UNK')}Unknown origin</span>`:`<span class="cob">${dot(p.o)}${ONAME[p.o]}</span>`;
+ const e=EOSN[p.n];
+ sheet.innerHTML=`<div class="sh-head" id="shhead"><button type="button" class="handle-btn"><span class="handle"></span></button>
+  <div class="sh-row"><h2 id="shname">${esc(dn(p))}</h2><button type="button" class="xbtn" id="shx" aria-label="Close">&times;</button></div>
+  <div class="sh-meta"><span class="era">${era(p.d)}</span>${ob}</div>
+  <dl class="quick"><dt>Learned from</dt><dd>${mt}</dd><dt>Apprentices</dt><dd>${p.k.length||'None recorded'}</dd></dl></div>
+ <div class="sh-body scroll">
+  <h3>Lineage</h3><div class="path">${c.length?c.map(x=>`<button type="button" class="lk" data-go="${esc(x.n)}">${esc(dn(x))}</button><span aria-hidden="true">→</span>`).join('')+`<b>${esc(dn(p))}</b>`:(gp?'Listed in a poster column whose line back to a mentor couldn\'t be traced.':p.nt?'No line on the poster connects this shaper to a mentor.':'Mentor not shown on the poster.')}</div>
+  ${p.u?'<p class="note">This link follows a long or crossing line on the poster, so it\'s less certain.</p>':''}
+  ${e?`<h3>In the Encyclopedia of Surfing</h3><p class="peos">${esc(e[1])}. ${eosLink(e[2])}</p><p class="note">Sources may name other influences; the tree follows the poster.</p>`:''}
+  ${sib.length?`<h3>Same column on the poster (${sib.length})</h3><div class="chips">${sib.map(chip).join('')}</div>`:''}
+  <h3>Learned from them (${p.k.length})</h3><div class="chips">${p.k.length?p.k.map(chip).join(''):'<span style="color:var(--soft)">None recorded</span>'}</div>
+  <div class="stats"><div><b>${d.length}</b><small>shapers in their line</small></div><div><b>${c.length}</b><small>generations from the root</small></div></div>
+  <p style="margin:14px 0 0"><button type="button" class="lk" id="shclr">Clear selection</button></p></div>`;
+ sheet.setAttribute('aria-labelledby','shname');
+ $('shx').onclick=clearSel;$('shclr').onclick=clearSel;
+ sheet.querySelector('.handle-btn').onclick=()=>setSheet(sheetState==='full'?'peek':'full');
+ hookDrag(sheet.querySelector('.sh-head'))}
+sheet.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const st=sheetState;select(b.dataset.go,true);if(st==='full')setSheet('peek')}});
+function hookDrag(h){let y0=null,off0=0,t0=0,last=0;
+ h.addEventListener('pointerdown',e=>{if(e.target.closest('button:not(.handle-btn),a'))return;y0=e.clientY;last=y0;t0=performance.now();off0=sheetState==='full'?0:sheet.offsetHeight-PEEK;sheet.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}});
+ h.addEventListener('pointermove',e=>{if(y0==null)return;last=e.clientY;const off=Math.max(0,off0+(e.clientY-y0));sheet.style.setProperty('--off',off+'px')});
+ const end=e=>{if(y0==null)return;const dy=last-y0,v=dy/Math.max(1,performance.now()-t0);sheet.classList.remove('drag');y0=null;
+  if(Math.abs(dy)<6){placeSheet();return}
+  if(sheetState==='full')setSheet(dy>120||v>.5?'peek':'full');else{if(dy<-40||v<-.4)setSheet('full');else if(dy>60||v>.5)clearSel();else placeSheet()}};
+ h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('search').hidden){closeSearch();return}if(!$('fscrim').hidden){closeFilters();return}if(sheetState==='full'){setSheet('peek');return}if(sel)clearSel()});
+
+// ---------- tip
+let tipSeen=store.get('shapers-m-tip')==='1';const tip=$('tip');
+function tipDone(){if(!tip.hidden){tip.hidden=true;store.set('shapers-m-tip','1')}}
+if(!tipSeen)tip.hidden=false;$('tipok').onclick=tipDone;
+$('tipagain').onclick=()=>{tip.hidden=false;showView('tree')};
+
+// ---------- legend
+const LEG=`<li><svg viewBox="0 0 30 14" aria-hidden="true"><circle cx="15" cy="7" r="5" fill="var(--soft)"/></svg>Shaper</li>
+<li><svg viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7H29" stroke="var(--soft)" stroke-width="2"/></svg>Mentor link</li>
+<li><svg viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7H29" stroke="var(--soft)" stroke-width="2" stroke-dasharray="4 3"/></svg>Less certain link</li>
+<li><svg viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7H22" stroke="var(--red)" stroke-width="3"/><circle cx="24" cy="7" r="4" fill="var(--red)"/></svg>Selected lineage</li>
+<li class="odots"><b>Shaper Origin:</b>${['USA','HAW','AUS','RSA','BRA','FRA','NZL','ENG','UNK'].map(o=>`<span>${dot(o)}${ONAME[o]}</span>`).join('')}</li>`;
+$('legend1').innerHTML=LEG;$('legend2').innerHTML=LEG;
+$('keyb').onclick=()=>{const k=$('keycard'),on=k.hidden;k.hidden=!on;$('keyb').setAttribute('aria-pressed',String(on))};
+
+// ---------- overview map
+{const mini=$('mini'),cv=mini.querySelector('canvas'),mv=mini.querySelector('.mv');const MW=110,MH=150,k=Math.min(MW/W,MH/H),cw=Math.round(W*k),ch=Math.round(H*k),dpr=devicePixelRatio||1;
+ cv.width=cw*dpr;cv.height=ch*dpr;cv.style.width=cw+'px';cv.style.height=ch+'px';
+ const probe=document.createElement('i');probe.style.display='none';mini.append(probe);
+ const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+ function paint(){const c=cv.getContext('2d'),C={};const g=v=>C[v]||(C[v]=col(v));c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,cw,ch);
+  DEC.forEach((d,i)=>{c.fillStyle=g(i%2?'--lane2':'--lane');c.fillRect((LS[d]-12)*k,0,LW[d]*k,bandY*k)});
+  for(const p of real){c.fillStyle=g(p.o==='UNK'?'--soft':'--'+p.o);c.fillRect(p.x*k-.8,p.y*k-.8,1.6,1.6)}}
+ window.drawMV=()=>{if(mini.hidden)return;const r=vr();mv.style.left=4+(-tx/s)*k+'px';mv.style.top=4+(-ty/s)*k+'px';mv.style.width=Math.max(4,r.width/s*k)+'px';mv.style.height=Math.max(4,(r.height)/s*k)+'px'};
+ const moveTo=e=>{const b=cv.getBoundingClientRect(),r=vr(),x=(e.clientX-b.left)/k,y=(e.clientY-b.top)/k;tx=r.width/2-x*s;ty=r.height/2-y*s;apply();unfocus()};
+ let dn2=false;mini.addEventListener('pointerdown',e=>{dn2=true;try{mini.setPointerCapture(e.pointerId)}catch(_){}moveTo(e)});mini.addEventListener('pointermove',e=>{if(dn2)moveTo(e)});mini.addEventListener('pointerup',()=>dn2=false);mini.addEventListener('pointercancel',()=>dn2=false);
+ const set=on=>{mini.hidden=!on;$('mapb').setAttribute('aria-pressed',String(on));store.set('shapers-m-map',on?'1':'0');if(on){paint();drawMV()}};
+ $('mapb').onclick=()=>set(mini.hidden);window.repaintMini=()=>{if(!mini.hidden)paint()};
+ if(store.get('shapers-m-map')==='1')set(true)}
+
+// ---------- full screen (where the browser supports it)
+{const b=$('fsb'),el=document.documentElement;if(document.fullscreenEnabled&&el.requestFullscreen){b.hidden=false;
+ b.onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await el.requestFullscreen()}catch(e){}};
+ document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Exit full screen':'Full screen');setTimeout(apply,60)})}}
+
+// ---------- search overlay
+const q=$('q'),sres=$('sres');let hits=[],hi=0;
+function drawHits(){if(!q.value.trim()){sres.innerHTML='<p class="shint">Type part of a name. Tap a result to see their lineage on the tree.</p>';return}
+ if(!hits.length){sres.innerHTML='<p class="shint">No shapers match. Try another spelling.</p>';return}
+ sres.innerHTML=hits.map((p,i)=>`<li role="option" id="sr${i}" aria-selected="${i===hi}" data-go="${esc(p.n)}">${dot(p.o)}<b>${esc(dn(p))}</b><small>${era(p.d)}</small></li>`).join('');q.setAttribute('aria-activedescendant','sr'+hi)}
+q.addEventListener('input',()=>{const t=norm(q.value.trim());hi=0;hits=t?real.filter(p=>norm(dn(p)).includes(t)).sort((a,b)=>norm(dn(a)).indexOf(t)-norm(dn(b)).indexOf(t)).slice(0,40):[];drawHits()});
+q.addEventListener('keydown',e=>{if(!hits.length)return;if(e.key==='ArrowDown'){hi=(hi+1)%hits.length;drawHits();e.preventDefault()}else if(e.key==='ArrowUp'){hi=(hi-1+hits.length)%hits.length;drawHits();e.preventDefault()}else if(e.key==='Enter'){pickHit(hits[hi].n)}});
+sres.addEventListener('click',e=>{const li=e.target.closest('li[data-go]');if(li)pickHit(li.dataset.go)});
+function openSearch(){$('search').hidden=false;q.value='';hits=[];drawHits();q.focus()}
+function closeSearch(){$('search').hidden=true;$('sopen').focus({preventScroll:true})}
+function pickHit(n){$('search').hidden=true;q.blur();showView('tree');requestAnimationFrame(()=>select(n,true))}
+$('sopen').onclick=openSearch;$('sclose').onclick=closeSearch;
+
+// ---------- A–Z list + filters
+const sk=p=>{const w=dn(p).replace(/"[^"]*"/g,'').replace(/\([^)]*\)/g,'').replace(/\b(Jr|Sr)\.?$/,'').trim().split(/\s+/);return (w[w.length-1]+' '+w.slice(0,-1).join(' ')).toLowerCase()};
+const idx=real.map(p=>({p,k:sk(p)})).sort((a,b)=>a.k.localeCompare(b.k));
+const DS=new Set(),OF=new Set();
+function mentorTxt(p){if(!p.m)return'No mentor on the poster';const m=P.get(p.m);if(m.ph)return'Mentor line not traced';return'Learned from '+esc(dn(m))+(p.u?' (less certain)':'')}
+function filtered(){const t=norm($('lq').value.trim());return idx.filter(({p})=>(!DS.size||DS.has(p.d))&&(!OF.size||OF.has(p.o))&&(!t||norm(dn(p)).includes(t)))}
+function renderIdx(){const list=filtered();$('cnt').textContent=`Showing ${list.length} of ${idx.length} shapers`;
+ const nf=DS.size+OF.size,fb=$('fopen');fb.classList.toggle('on',nf>0);fb.querySelector('span').innerHTML=nf?`Filters <span class="bdg">${nf}</span>`:'Filters';fb.setAttribute('aria-label',nf?`Filters, ${nf} on`:'Filters');
+ $('fdone').textContent=`Show ${list.length} shaper${list.length===1?'':'s'}`;
+ const letters=new Set(list.map(x=>x.k[0].toUpperCase()));
+ $('rail').innerHTML=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L=>`<span data-l="${L}" class="${letters.has(L)?'':'off'}">${L}</span>`).join('');
+ if(!list.length){$('rows').innerHTML='<p class="empty">No shapers match. Try another spelling, decade or origin.</p>';return}
+ let cur='',h='';for(const {p,k} of list){const L=k[0].toUpperCase();if(L!==cur){if(cur)h+='</div>';cur=L;h+=`<div role="group" aria-labelledby="L-${L}"><div class="lt" id="L-${L}">${L}</div>`}
+  h+=`<button type="button" class="lr" data-tree="${esc(p.n)}">${dot(p.o)}<span class="tx"><b>${esc(dn(p))}</b><small>${mentorTxt(p)}</small></span><span class="dc">${era(p.d)}</span></button>`}
+ $('rows').innerHTML=h+'</div>'}
+$('lq').addEventListener('input',renderIdx);
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-tree]');if(!b)return;showView('tree');requestAnimationFrame(()=>select(b.dataset.tree,true))});
+{const rail=$('rail'),pop=$('railpop');let on=false;
+ const at=e=>{const r=rail.getBoundingClientRect(),i=Math.max(0,Math.min(25,Math.floor((e.clientY-r.top)/r.height*26))),L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i];pop.textContent=L;pop.hidden=false;
+  let el=document.getElementById('L-'+L);if(!el){for(let j=i;j<26&&!el;j++)el=document.getElementById('L-'+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[j])}if(el){const R=$('rows');R.scrollTop=el.parentNode.offsetTop-R.offsetTop}};
+ rail.addEventListener('pointerdown',e=>{on=true;try{rail.setPointerCapture(e.pointerId)}catch(_){}at(e)});rail.addEventListener('pointermove',e=>{if(on)at(e)});
+ const end=()=>{on=false;pop.hidden=true};rail.addEventListener('pointerup',end);rail.addEventListener('pointercancel',end)}
+// filter sheet
+const cnt={},dcnt={};for(const p of real){cnt[p.o]=(cnt[p.o]||0)+1;dcnt[p.d]=(dcnt[p.d]||0)+1}
+const ORD=['USA','HAW','AUS','RSA','BRA','FRA','NZL','ENG','UNK'].sort((a,b)=>(a==='UNK')-(b==='UNK')||(cnt[b]||0)-(cnt[a]||0));
+$('fdec').innerHTML=DEC.map(d=>`<button type="button" data-d="${d}" aria-pressed="false">${era(d)}<small>${dcnt[d]||0}</small></button>`).join('');
+$('forig').innerHTML=ORD.map(o=>`<label class="opt"><input type="checkbox" data-o="${o}">${dot(o)}<span class="t">${ONAME[o]}</span><span class="oc">${cnt[o]||0}</span></label>`).join('');
+function applyO(){vp.classList.toggle('ofilt',OF.size>0);for(const g of $('nodes').children){const p=P.get(g.dataset.n);g.classList.toggle('om',!!p&&!p.ph&&OF.has(p.o))}
+ const b=$('ofbanner');b.hidden=!OF.size;$('oftext').textContent=OF.size?'Highlighting: '+[...OF].map(o=>ONAME[o]).join(', '):''}
+function paintF(){for(const b of $('fdec').children)b.setAttribute('aria-pressed',String(DS.has(+b.dataset.d)));for(const c of $('forig').querySelectorAll('input'))c.checked=OF.has(c.dataset.o);renderIdx();applyO()}
+$('fdec').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const d=+b.dataset.d;DS.has(d)?DS.delete(d):DS.add(d);paintF()});
+$('forig').addEventListener('change',e=>{const c=e.target.closest('input[data-o]');if(!c)return;c.checked?OF.add(c.dataset.o):OF.delete(c.dataset.o);paintF()});
+let fRet=null;
+function openFilters(){fRet=document.activeElement;$('fscrim').hidden=false;$('fx').focus()}
+function closeFilters(){$('fscrim').hidden=true;(fRet||$('fopen')).focus({preventScroll:true})}
+$('fopen').onclick=openFilters;$('fx').onclick=closeFilters;$('fdone').onclick=closeFilters;
+$('fclr').onclick=()=>{DS.clear();OF.clear();paintF()};
+$('fscrim').addEventListener('click',e=>{if(e.target===$('fscrim'))closeFilters()});
+$('fscrim').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('fscrim').querySelectorAll('button,input')].filter(x=>x.offsetParent),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}});
+$('ofclr').onclick=()=>{OF.clear();paintF()};
+paintF();
+
+// ---------- appearance
+{const root=document.documentElement,seg=$('themeseg');let t=store.get('shapers-theme')||'auto';
+ const paint=()=>{if(t==='auto')root.removeAttribute('data-ut');else root.setAttribute('data-ut',t);for(const b of seg.children)b.setAttribute('aria-pressed',String(b.dataset.t===t));
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.querySelector('meta[name=theme-color]').content=dark?'#0d4f7a':'#0a6ea8';window.repaintMini&&repaintMini()};
+ seg.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;t=b.dataset.t;store.set('shapers-theme',t);paint()});
+ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);paint()}
+
+// ---------- start: open on a busy part of the tree, or on a shared shaper
+function start(){const r=vr(),v=P.get('Dale Velzy');s=Math.max(.6,Math.min(1,(r.width-70)/(LS[1950]+170-v.x)));tx=8-v.x*s;ty=r.height*.45-v.y*s;apply()}
+requestAnimationFrame(()=>{start();const k=decodeURIComponent(location.hash.slice(1)),p=BYSLUG.get(k);if(p)select(p.n,true)});
+addEventListener('hashchange',()=>{const p=BYSLUG.get(decodeURIComponent(location.hash.slice(1)));if(p&&p!==sel){showView('tree');select(p.n,true)}});
+}
+</script>
+</body>
+</html>
