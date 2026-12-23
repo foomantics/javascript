@@ -126,7 +126,7 @@ body.fsmax{overflow:hidden}
 </div>
 <section class="stage" aria-label="Family tree">
   <svg id="svg" role="img" aria-label="Tree of shapers arranged by decade"><g id="vp"><g id="lanes"></g><g id="edges"></g><g id="nodes"></g></g></svg>
-  <div id="tip" role="note" hidden><b>Tip:</b> click any name to trace who taught them and who they taught. In <i>All shapers, A to Z</i>, filter by origin to highlight those shapers.<button type="button" id="tipok">Got it</button></div>
+  <div id="tip" role="note" hidden><b>Tip:</b> click any name to see Shaper lineage.<button type="button" id="tipok">Got it</button></div>
 
 </section>
 <div class="grip" id="grip" role="button" aria-label="Resize the tree window's height. Use the up and down arrow keys, or press R to reset the size." tabindex="0"><span class="gpill" aria-hidden="true"></span></div>
@@ -1293,9 +1293,9 @@ $('pall').onclick=()=>{const vis=PIDS.map($).filter(e=>!e.hidden);setAll(!vis.ev
  const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
  const isDark=()=>getComputedStyle(root).colorScheme.trim().startsWith('dark')||(getComputedStyle(root).colorScheme.includes('light dark')&&matchMedia('(prefers-color-scheme: dark)').matches);
  try{const t=localStorage.getItem('shapers-theme');if(t==='dark'||t==='light')root.dataset.ut=t}catch(e){}
- const paint=()=>{const d=isDark();b.innerHTML=d?SUN:MOON;b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');b.title=d?'Light mode':'Dark mode';b.setAttribute('aria-pressed',String(d))};
+ const paint=()=>{const d=isDark();b.innerHTML=d?SUN:MOON;b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');b.title=d?'Light mode':'Dark mode';b.setAttribute('aria-pressed',String(d));window.__mmDraw&&__mmDraw()};
  b.onclick=()=>{const t=isDark()?'light':'dark';root.dataset.ut=t;try{localStorage.setItem('shapers-theme',t)}catch(e){}paint()};
- new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['data-theme','data-ut']});
  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paint);paint();}
 info(null);start();
 if(!goHash()){}
@@ -1344,10 +1344,11 @@ stage.append(mm);
 const box=mm.querySelector('#mmbox'),cv=box.querySelector('canvas'),vr=box.querySelector('#mmv'),tog=mm.querySelector('#mmtog');
 const MW=150,MH=160,k=Math.min(MW/W,MH/H),cw=Math.round(W*k),ch=Math.round(H*k);
 const dpr=devicePixelRatio||1;cv.width=cw*dpr;cv.height=ch*dpr;cv.style.width=cw+'px';cv.style.height=ch+'px';
-function draw(){const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,cw,ch);
- for(const r of document.querySelectorAll('#lanes rect')){c.fillStyle=getComputedStyle(r).fill;c.fillRect(+r.getAttribute('x')*k,+r.getAttribute('y')*k,+r.getAttribute('width')*k,+r.getAttribute('height')*k)}
+const __pr=document.createElement('i');__pr.style.display='none';document.body.append(__pr);const __res=v=>{__pr.style.color=v;return getComputedStyle(__pr).color};
+window.__mmDraw=()=>draw();function draw(){const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,cw,ch);
+ for(const r of document.querySelectorAll('#lanes rect')){c.fillStyle=__res(r.getAttribute('fill'));c.fillRect(+r.getAttribute('x')*k,+r.getAttribute('y')*k,+r.getAttribute('width')*k,+r.getAttribute('height')*k)}
  const col={};for(const g of document.getElementById('nodes').children){const cl=[...g.classList].find(x=>x.startsWith('o-'))||'o-UNK';
-  if(!(cl in col)){const cs=getComputedStyle(g.querySelector('circle'));col[cl]=cl==='o-UNK'?cs.stroke:cs.fill}
+  if(!(cl in col))col[cl]=__res(cl==='o-UNK'?'var(--soft)':'var(--'+cl.slice(2)+')');
   const m=/translate\(([\d.]+) ([\d.]+)\)/.exec(g.getAttribute('transform'));c.globalAlpha=cl==='o-UNK'?.45:1;c.fillStyle=col[cl];c.fillRect(m[1]*k-1,m[2]*k-1,2.2,2.2)}
  c.globalAlpha=1;view()}
 function view(){if(mm.classList.contains('off'))return;const r=svg.getBoundingClientRect();
