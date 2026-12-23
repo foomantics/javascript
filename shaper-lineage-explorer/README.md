@@ -2,7 +2,7 @@
 
 An interactive version of the surfboard shaper lineage tree from *Surfing Magazine*: who learned from whom, from the 1910s to 2000. It has a desktop version and a phone version.
 
-**Live site:** https://foomantics.github.io/javascript/shaper-lineage-explorer/
+**Desktop version:** https://foomantics.github.io/javascript/shaper-lineage-explorer/
 
 **Phone version:** https://foomantics.github.io/javascript/shaper-lineage-explorer/mobile/
 
